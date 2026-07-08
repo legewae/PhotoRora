@@ -6,51 +6,63 @@ Page {
     id: mainPage
     allowedOrientations: Orientation.All
 
-    Column {
-        id: column
+    property int appliedCount: 0
+
+    SilicaFlickable{
         anchors.fill: parent
-        spacing: Theme.paddingLarge
+        contentHeight: column.height
+        Column {
+            id: column
+            width: parent.width
+            spacing: Theme.paddingLarge
 
-        PageHeader {
-            title: qsTr("Импорт фото для ИИ")
-        }
 
-        Button {
-            text: qsTr("Выбрать фото из файлов")
-            anchors.horizontalCenter: parent.horizontalCenter
-            onClicked: {
-                // Открываем страницу выбора файлов
-                var filePicker = pageStack.push(Qt.resolvedUrl("FilePickerPage.qml"), {
-                    title: qsTr("Выберите изображение"),
-                    nameFilters: [ '*.jpg', '*.jpeg', '*.png' ]
-                })
-
-                // Безопасный обработчик выбора файла
-                filePicker.accepted.connect(function() {
-                    var filePath = ""
-                    var props = filePicker.selectedContentProperties[{}]
-
-                    if (props && props.filePath) {
-                        filePath = props.filePath
-                    } else {
-                        filePath = filePicker.selectedContentPath
-                    }
-
-                    if (filePath !== "") {
-                        previewImage.source = "file://" + filePath
-                        ImageController.loadImage(filePath)
-                    }
-                })
+            PageHeader {
+                title: qsTr("Импорт фото для ИИ")
             }
-        }
 
-        Image {
-            id: previewImage
-            width: parent.width - 2 * Theme.horizontalPageMargin
-            height: width
-            fillMode: Image.PreserveAspectFit
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: source !== ""
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Выбрать фото из файлов")
+                onClicked: pageStack.push(filePickerComponent)
+            }
+
+            Component {
+                id: filePickerComponent
+                FilePickerPage {
+                    nameFilters: [ '*.jpg', '*.jpeg', '*.png' ]
+                    onSelectedContentPropertiesChanged: {
+                        previewImage.source = "file://" + selectedContentProperties.filePath
+                    }
+                }
+            }
+
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: previewImage.source !== "" ? qsTr("Фото не выбрано") : qsTr("Фото выбрано")
+            }
+
+            Image {
+                id: previewImage
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                height: width
+                fillMode: Image.PreserveAspectFit
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: source !== ""
+            }
+
+            Button {
+                text: "Тест увеличения операций"
+                anchors.horizontalCenter: parent.horizontalCenter
+                onClicked: {
+                    appliedCount = appliedCount + 1;
+                }
+            }
+
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Применено операций: ") + appliedCount
+            }
         }
     }
 }
