@@ -42,18 +42,28 @@
 <context>
     <name>MainPage</name>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="15"/>
+        <location filename="../qml/pages/MainPage.qml" line="21"/>
         <source>Импорт фото для ИИ</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="19"/>
+        <location filename="../qml/pages/MainPage.qml" line="26"/>
         <source>Выбрать фото из файлов</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="24"/>
-        <source>Выберите изображение</source>
+        <location filename="../qml/pages/MainPage.qml" line="42"/>
+        <source>Фото не выбрано</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="42"/>
+        <source>Фото выбрано</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="64"/>
+        <source>Применено операций: </source>
         <translation type="unfinished"></translation>
     </message>
 </context>
