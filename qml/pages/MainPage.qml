@@ -6,62 +6,47 @@ Page {
     id: mainPage
     allowedOrientations: Orientation.All
 
-    property int appliedCount: 0
-
-    SilicaFlickable{
+    SilicaListView
+    {
+        id: sessionsList
         anchors.fill: parent
-        contentHeight: column.height
-        Column {
-            id: column
-            width: parent.width
-            spacing: Theme.paddingLarge
 
-
-            PageHeader {
-                title: qsTr("Импорт фото для ИИ")
-            }
-
-            Button {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Выбрать фото из файлов")
+        PullDownMenu {
+            MenuItem {
+                text: qsTr("Новая сессия")
                 onClicked: pageStack.push(filePickerComponent)
             }
+        }
 
-            Component {
-                id: filePickerComponent
-                FilePickerPage {
-                    nameFilters: [ '*.jpg', '*.jpeg', '*.png' ]
-                    onSelectedContentPropertiesChanged: {
-                        previewImage.source = "file://" + selectedContentProperties.filePath
-                    }
-                }
-            }
+        header: PageHeader {
+            title: qsTr("Мои сессии")
+        }
 
+        // Пока что тестовые данные сессий
+        model: ListModel {
+            ListElement { title: "Портрет на природе" }
+            ListElement { title: "Фото для документов" }
+            ListElement { title: "Товар для объявления" }
+        }
+
+        // ШАБЛОН одной строки
+        delegate: ListItem {
             Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: previewImage.source !== "" ? qsTr("Фото не выбрано") : qsTr("Фото выбрано")
+                text: title // То, что мы указали в ListElement
+                anchors.verticalCenter: parent.verticalCenter
+                x: Theme.horizontalPageMargin
             }
+        }
+    }
 
-            Image {
-                id: previewImage
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                height: width
-                fillMode: Image.PreserveAspectFit
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: source !== ""
-            }
-
-            Button {
-                text: "Тест увеличения операций"
-                anchors.horizontalCenter: parent.horizontalCenter
-                onClicked: {
-                    appliedCount = appliedCount + 1;
-                }
-            }
-
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Применено операций: ") + appliedCount
+    Component {
+        id: filePickerComponent
+        FilePickerPage {
+            nameFilters: [ '*.jpg', '*.jpeg', '*.png' ]
+            onSelectedContentPropertiesChanged: {
+                // .replaceAbove вместо .push, чтобы FilePickerPage убрался
+                pageStack.replaceAbove(mainPage, Qt.resolvedUrl("EditorPage.qml"),
+                                           { imagePath: selectedContentProperties.filePath })
             }
         }
     }

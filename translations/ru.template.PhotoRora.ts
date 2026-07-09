@@ -40,30 +40,28 @@
     </message>
 </context>
 <context>
+    <name>EditorPage</name>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="28"/>
+        <source>Редактор</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="36"/>
+        <source>Выйти</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>MainPage</name>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="21"/>
-        <source>Импорт фото для ИИ</source>
+        <location filename="../qml/pages/MainPage.qml" line="16"/>
+        <source>Новая сессия</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="26"/>
-        <source>Выбрать фото из файлов</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/MainPage.qml" line="42"/>
-        <source>Фото не выбрано</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/MainPage.qml" line="42"/>
-        <source>Фото выбрано</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/MainPage.qml" line="64"/>
-        <source>Применено операций: </source>
+        <location filename="../qml/pages/MainPage.qml" line="22"/>
+        <source>Мои сессии</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
