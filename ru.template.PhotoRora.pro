@@ -3,9 +3,11 @@ CONFIG += auroraapp
 PKGCONFIG += auroraapp
 
 SOURCES += src/main.cpp \
-    src/imagecontroller.cpp
+    src/imagecontroller.cpp \
+    src/sessionmanager.cpp
 HEADERS += \
-    src/imagecontroller.h
+    src/imagecontroller.h \
+    src/sessionmanager.h
 
 DISTFILES += rpm/ru.template.PhotoRora.spec \
     qml/pages/EditorPage.qml

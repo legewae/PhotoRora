@@ -14,7 +14,9 @@ Page {
         PullDownMenu {
             MenuItem {
                 text: qsTr("Новая сессия")
-                onClicked: pageStack.push(filePickerComponent)
+                onClicked: {
+                    pageStack.push(filePickerComponent)
+                }
             }
         }
 
@@ -23,16 +25,12 @@ Page {
         }
 
         // Пока что тестовые данные сессий
-        model: ListModel {
-            ListElement { title: "Портрет на природе" }
-            ListElement { title: "Фото для документов" }
-            ListElement { title: "Товар для объявления" }
-        }
+        model: SessionManager.listSessions()
 
         // ШАБЛОН одной строки
         delegate: ListItem {
             Label {
-                text: title // То, что мы указали в ListElement
+                text: modelData // То, что мы указали в ListElement
                 anchors.verticalCenter: parent.verticalCenter
                 x: Theme.horizontalPageMargin
             }
@@ -45,6 +43,7 @@ Page {
             nameFilters: [ '*.jpg', '*.jpeg', '*.png' ]
             onSelectedContentPropertiesChanged: {
                 // .replaceAbove вместо .push, чтобы FilePickerPage убрался
+                SessionManager.createSession()
                 pageStack.replaceAbove(mainPage, Qt.resolvedUrl("EditorPage.qml"),
                                            { imagePath: selectedContentProperties.filePath })
             }
