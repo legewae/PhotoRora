@@ -8,7 +8,9 @@ Page{
     // Не будем разрешать возвращаться обратно из страницы сессии свайпом
     backNavigation: false
 
-    property string imagePath: "";
+    property string sessionName: ""
+    // путь к текущей картинке сессии спрашиваем у C++
+    property string imagePath: sessionName !== "" ? SessionManager.sessionImagePath(sessionName) : ""
 
     Component.onCompleted: {
         ImageController.loadImage(imagePath)

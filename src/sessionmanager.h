@@ -16,8 +16,9 @@ class SessionManager : public QObject
 public:
     explicit SessionManager(QObject *parent = nullptr);
 
-    Q_INVOKABLE void createSession();
+    Q_INVOKABLE QString createSession(const QString &sourceImagePath); // создать сессию из фото, вернуть её имя
     Q_INVOKABLE void deleteSession(const QString &name);   // удалить папку сессии
+    Q_INVOKABLE QString sessionImagePath(const QString &name) const;   // путь к текущей картинке сессии
     QStringList sessions() const;   // геттер свойства sessions
 
 signals:

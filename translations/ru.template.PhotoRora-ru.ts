@@ -42,12 +42,12 @@
 <context>
     <name>EditorPage</name>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="28"/>
+        <location filename="../qml/pages/EditorPage.qml" line="30"/>
         <source>Редактор</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="36"/>
+        <location filename="../qml/pages/EditorPage.qml" line="38"/>
         <source>Выйти</source>
         <translation type="unfinished"></translation>
     </message>
@@ -65,12 +65,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="37"/>
+        <location filename="../qml/pages/MainPage.qml" line="42"/>
         <source>Удаление</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="45"/>
+        <location filename="../qml/pages/MainPage.qml" line="50"/>
         <source>Удалить</source>
         <translation type="unfinished"></translation>
     </message>
