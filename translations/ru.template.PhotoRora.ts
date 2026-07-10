@@ -42,13 +42,23 @@
 <context>
     <name>EditorPage</name>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="30"/>
+        <location filename="../qml/pages/EditorPage.qml" line="32"/>
         <source>Редактор</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="38"/>
+        <location filename="../qml/pages/EditorPage.qml" line="40"/>
         <source>Выйти</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="61"/>
+        <source>Выбранный инструмент: </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="61"/>
+        <source>Не выбран инструмент</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
