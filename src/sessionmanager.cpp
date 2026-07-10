@@ -32,10 +32,34 @@ QString SessionManager::createSession(const QString &sourceImagePath)
     return name;            // отдаём имя, чтобы QML открыл именно эту сессию
 }
 
+int SessionManager::latestVersion(const QString &name) const
+{
+    QDir dir(m_sessionsRoot + "/" + name);
+    // все файлы вида vN.jpg
+    QStringList versions = dir.entryList(QStringList() << "v*.jpg", QDir::Files);
+    int maxN = 0;
+    for (const QString &f : versions) {
+        // "v3.jpg" -> берём число между 'v' и '.'
+        int n = f.mid(1, f.indexOf('.') - 1).toInt();
+        if (n > maxN)
+            maxN = n;
+    }
+    return maxN;   // 0 = версий ещё нет, есть только original.jpg
+}
+
 QString SessionManager::sessionImagePath(const QString &name) const
 {
-    // пока у сессии одна картинка — original.jpg; позже здесь будет "текущая версия"
-    return m_sessionsRoot + "/" + name + "/original.jpg";
+    QString dir = m_sessionsRoot + "/" + name;
+    int latest = latestVersion(name);
+    if (latest >= 1)
+        return dir + "/v" + QString::number(latest) + ".jpg";   // текущая версия
+    return dir + "/original.jpg";                                // правок ещё не было
+}
+
+QString SessionManager::newVersionPath(const QString &name) const
+{
+    int next = latestVersion(name) + 1;   // следующий номер
+    return m_sessionsRoot + "/" + name + "/v" + QString::number(next) + ".jpg";
 }
 
 void SessionManager::deleteSession(const QString &name)

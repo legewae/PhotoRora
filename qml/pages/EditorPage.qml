@@ -11,10 +11,25 @@ Page{
     backNavigation: false
 
     property string sessionName: ""
-    // путь к текущей картинке сессии спрашиваем у C++
-    property string imagePath: sessionName !== "" ? SessionManager.sessionImagePath(sessionName) : ""
+    // путь к текущей версии; пересчитывается вручную через refreshImage()
+    property string imagePath: ""
+
+    // спросить у C++ путь к текущей версии и обновить показ
+    function refreshImage() {
+        imagePath = SessionManager.sessionImagePath(sessionName)
+    }
+
+    // дирижёр: применить выбранный одноразовый инструмент
+    function applyInstantTool() {
+        if (currentTool === "enhance") {
+            var outPath = SessionManager.newVersionPath(sessionName)   // .../v1.jpg
+            if (ImageController.enhance(imagePath, outPath))           // текущая → новая версия
+                refreshImage()                                         // показ подхватит новый файл
+        }
+    }
 
     Component.onCompleted: {
+        refreshImage()                      // сначала вычислили путь
         ImageController.loadImage(imagePath)
     }
 
@@ -51,6 +66,13 @@ Page{
             height: width
             fillMode: Image.PreserveAspectFit
             source:  imagePath !== "" ? "file://"+imagePath : ""
+        }
+
+        Button {
+            text: qsTr("Применить")
+            visible: currentTool !== ""
+            anchors.horizontalCenter: parent.horizontalCenter
+            onClicked: editorPage.applyInstantTool()
         }
     }
 
@@ -100,7 +122,7 @@ Page{
                     horizontalAlignment: Text.AlignHCenter
                     text: title
                     font.pixelSize: Theme.fontSizeExtraSmall     // мелкий шрифт подписи
-                    truncationMode: TruncationMode.Fade          // длинное — плавно затухает, а не режется
+                    truncationMode: TruncationMode.Fade          // длинное - плавно затухает, а не режется
                     color: highlighted ? Theme.highlightColor : Theme.primaryColor
                 }
             }

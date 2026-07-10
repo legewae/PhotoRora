@@ -42,22 +42,27 @@
 <context>
     <name>EditorPage</name>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="32"/>
+        <location filename="../qml/pages/EditorPage.qml" line="47"/>
         <source>Редактор</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="40"/>
+        <location filename="../qml/pages/EditorPage.qml" line="55"/>
         <source>Выйти</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="61"/>
+        <location filename="../qml/pages/EditorPage.qml" line="72"/>
+        <source>Применить</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="84"/>
         <source>Выбранный инструмент: </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="61"/>
+        <location filename="../qml/pages/EditorPage.qml" line="84"/>
         <source>Не выбран инструмент</source>
         <translation type="unfinished"></translation>
     </message>
