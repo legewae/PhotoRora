@@ -24,13 +24,13 @@ Page {
             title: qsTr("Мои сессии")
         }
 
-        // Пока что тестовые данные сессий
-        model: SessionManager.listSessions()
+        // Список сессий приходит из C++ и сам обновляется по сигналу sessionsChanged
+        model: SessionManager.sessions
 
         // ШАБЛОН одной строки
         delegate: ListItem {
             Label {
-                text: modelData // То, что мы указали в ListElement
+                text: modelData // одна папка сессии из списка
                 anchors.verticalCenter: parent.verticalCenter
                 x: Theme.horizontalPageMargin
             }

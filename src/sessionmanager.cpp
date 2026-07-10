@@ -21,13 +21,15 @@ void SessionManager::createSession()
 
     QDir().mkpath(path); // создаём папку сессии
     qDebug() << "Создана сессия:" << path;
+
+    emit sessionsChanged(); // сообщаем QML: список изменился → перечитай свойство
 }
 
-QStringList SessionManager::listSessions()
+QStringList SessionManager::sessions() const
 {
     QDir dir(m_sessionsRoot);
     // берём только папки, исключая служебные "." и ".."
-    QStringList sessions = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time);
-    qDebug() << "Найдено сессий:" << sessions.size();
-    return sessions;
+    QStringList result = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time);
+    qDebug() << "Найдено сессий:" << result.size();
+    return result;
 }
