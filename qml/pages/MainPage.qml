@@ -29,6 +29,24 @@ Page {
 
         // ШАБЛОН одной строки
         delegate: ListItem {
+            id: sessionItem
+
+            // удаление с отсчётом-подтверждением ("нажми, чтобы отменить")
+            function removeSession() {
+                var name = modelData // запоминаем имя ДО отсчёта
+                remorseAction(qsTr("Удаление"), function() {
+                    SessionManager.deleteSession(name)
+                })
+            }
+
+            // контекстное меню по долгому нажатию на строку
+            menu: ContextMenu {
+                MenuItem {
+                    text: qsTr("Удалить")
+                    onClicked: sessionItem.removeSession()
+                }
+            }
+
             Label {
                 text: modelData // одна папка сессии из списка
                 anchors.verticalCenter: parent.verticalCenter

@@ -22,7 +22,23 @@ void SessionManager::createSession()
     QDir().mkpath(path); // создаём папку сессии
     qDebug() << "Создана сессия:" << path;
 
-    emit sessionsChanged(); // сообщаем QML: список изменился → перечитай свойство
+    emit sessionsChanged(); // сообщаем QML: список изменился -> перечитай свойство
+}
+
+void SessionManager::deleteSession(const QString &name)
+{
+    // защита: пустое имя дало бы путь на сам корень — снесли бы все сессии
+    if (name.isEmpty())
+        return;
+
+    QString path = m_sessionsRoot + "/" + name;
+    QDir dir(path);
+    if (dir.removeRecursively()) {   // удаляет папку со всем содержимым
+        qDebug() << "Удалена сессия:" << path;
+        emit sessionsChanged();      // список изменился → QML перечитает
+    } else {
+        qDebug() << "Не удалось удалить сессию:" << path;
+    }
 }
 
 QStringList SessionManager::sessions() const

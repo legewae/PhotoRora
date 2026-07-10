@@ -17,6 +17,7 @@ public:
     explicit SessionManager(QObject *parent = nullptr);
 
     Q_INVOKABLE void createSession();
+    Q_INVOKABLE void deleteSession(const QString &name);   // удалить папку сессии
     QStringList sessions() const;   // геттер свойства sessions
 
 signals:

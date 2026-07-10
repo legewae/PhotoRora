@@ -64,5 +64,15 @@
         <source>Мои сессии</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="37"/>
+        <source>Удаление</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="45"/>
+        <source>Удалить</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>
