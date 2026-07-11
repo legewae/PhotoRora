@@ -267,6 +267,13 @@ Page{
                 text: qsTr("Идёт обработка\nПожалуйста, подождите... ")
                       + (busyPanel.elapsedMs / 1000).toFixed(1) + qsTr(" с")
             }
+
+            Button {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Theme.itemSizeExtraLarge
+                text: qsTr("Отменить")
+                onClicked: ImageController.cancelOperation()
+            }
         }
     }
 }

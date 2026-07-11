@@ -52,54 +52,59 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="139"/>
+        <location filename="../qml/pages/EditorPage.qml" line="140"/>
         <source>Сила улучшения</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="145"/>
+        <location filename="../qml/pages/EditorPage.qml" line="146"/>
         <source>Применить</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="157"/>
+        <location filename="../qml/pages/EditorPage.qml" line="158"/>
         <source>Версия </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="165"/>
+        <location filename="../qml/pages/EditorPage.qml" line="166"/>
         <source>Отмена</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="170"/>
+        <location filename="../qml/pages/EditorPage.qml" line="172"/>
         <source>Вперёд</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="175"/>
+        <location filename="../qml/pages/EditorPage.qml" line="177"/>
         <source>Сброс</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="187"/>
+        <location filename="../qml/pages/EditorPage.qml" line="189"/>
         <source>Выбранный инструмент: </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="187"/>
+        <location filename="../qml/pages/EditorPage.qml" line="189"/>
         <source>Не выбран инструмент</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="265"/>
+        <location filename="../qml/pages/EditorPage.qml" line="267"/>
         <source>Идёт обработка
 Пожалуйста, подождите... </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="266"/>
+        <location filename="../qml/pages/EditorPage.qml" line="268"/>
         <source> с</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="274"/>
+        <source>Отменить</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -9,6 +9,7 @@ ImageController::ImageController(QObject *parent) : QObject(parent)
     // когда фоновая работа закончится — вернуться в "свободен" и оповестить QML
     connect(&m_watcher, &QFutureWatcher<bool>::finished, this, [this]() {
         m_busy = false;
+        m_cancelRequested = false;   // операция кончилась — просьба об отмене исчерпана
         emit busyChanged();
         emit operationFinished(m_watcher.result());   // result() = что вернула job
     });
@@ -25,8 +26,15 @@ void ImageController::runInBackground(std::function<bool()> job)
     if (m_busy)
         return;                    // одна операция за раз
     m_busy = true;
+    m_cancelRequested = false;     // новая операция - старая просьба об отмене не в счёт
     emit busyChanged();            // QML: "занят!" -> панель выезжает
-    m_watcher.setFuture(QtConcurrent::run(job));   // функцию — в фоновый поток
+    m_watcher.setFuture(QtConcurrent::run(job));   // функцию - в фоновый поток
+}
+
+void ImageController::cancelOperation()
+{
+    if (m_busy)
+        m_cancelRequested = true;   // только просим; поток сам выйдет в удобном месте
 }
 
 void ImageController::enhanceAsync(const QString &inputPath,
@@ -67,7 +75,7 @@ void ImageController::loadImage(const QString &filePath)
     emit imageLoadedSuccessfully();
 }
 
-QImage ImageController::applyEnhance(const QImage &src, double strength)
+QImage ImageController::applyEnhance(const QImage &src, double strength) const
 {
     // работаем в простом формате с гарантированными R,G,B
     QImage out = src.convertToFormat(QImage::Format_RGB32);
@@ -77,6 +85,9 @@ QImage ImageController::applyEnhance(const QImage &src, double strength)
     const int brightness = int(30 * strength);      // 0% -> 0, 100% -> +30
 
     for (int y = 0; y < out.height(); ++y) {
+        // Каждую строку проверяем, не отменяют ли операцию
+        if (m_cancelRequested.load())
+            return QImage();   // бросаем работу, возвращаем пустышку
         QRgb *line = reinterpret_cast<QRgb *>(out.scanLine(y));   // строка пикселей
         for (int x = 0; x < out.width(); ++x) {
             // формула контраста относительно середины (128) + яркость, с зажимом в [0..255]
@@ -103,6 +114,12 @@ bool ImageController::enhance(const QString &inputPath, const QString &outputPat
 
     QImage out = applyEnhance(img, strength);
     qint64 processMs = timer.restart();
+
+    if (out.isNull()) {
+        // работа была отменена — ничего не сохраняем, версия не появится
+        qDebug() << "enhance: отменено пользователем";
+        return false;
+    }
 
     if (!out.save(outputPath)) {
         emit errorOccurred("enhance: не удалось сохранить " + outputPath);
@@ -141,6 +158,9 @@ void ImageController::updatePreview(double strength)
     timer.start();
 
     QImage result = applyEnhance(m_previewBase, strength);
+    if (result.isNull())
+        return;   // защита: пустышку (например, из-за отмены) в превью не кладём
+
     {
         QMutexLocker locker(&m_previewMutex);
         m_previewResult = result;

@@ -8,6 +8,7 @@
 #include <QMutex>
 #include <QFutureWatcher>
 #include <functional>
+#include <atomic>
 
 class ImageController : public QObject
 {
@@ -24,6 +25,7 @@ public:
     Q_INVOKABLE bool enhance(const QString &inputPath, const QString &outputPath, double strength);
     Q_INVOKABLE void enhanceAsync(const QString &inputPath,
                                   const QString &outputPath, double strength);
+    Q_INVOKABLE void cancelOperation();   // попросить фоновую операцию остановиться
 
     // --- живое превью: считается на уменьшенной копии, файлы не пишутся ---
     Q_INVOKABLE void beginPreview(const QString &filePath);  // загрузить базу превью и уменьшить
@@ -38,11 +40,12 @@ signals:
     void operationFinished(bool success);
 
 private:
-    static QImage applyEnhance(const QImage &src, double strength);   // сам алгоритм (один на превью и полный размер)
+    QImage applyEnhance(const QImage &src, double strength) const;
     void runInBackground(std::function<bool()> job);   // обёртка: функцию - в фоновый поток. Сделана, чтобы можно было легко выполнять любые фоновые задачи
 
     QFutureWatcher<bool> m_watcher;   // наблюдатель за фоновой работой
     bool m_busy = false;
+    std::atomic<bool> m_cancelRequested {false};   // "просьба остановиться" (пишет UI, читает поток)
 
     QImage m_currentImage;
     QImage m_previewBase;     // уменьшенная копия текущей версии
