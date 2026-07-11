@@ -109,6 +109,7 @@ Page{
 
                 width: parent.width/2.5
                 text: qsTr("Выйти");
+                enabled: !ImageController.busy   // не уходить, пока поток пишет версию
 
                 onClicked: {
                     // Базовая фича, в будущем надо сделать сохранение и выйти, пока тест
@@ -163,17 +164,18 @@ Page{
 
             Button {
                 text: qsTr("Отмена")
-                enabled: editorPage.curVer > 0            // есть куда назад
+                // есть куда назад И история не занята фоновой операцией
+                enabled: !ImageController.busy && editorPage.curVer > 0
                 onClicked: editorPage.undo()
             }
             Button {
                 text: qsTr("Вперёд")
-                enabled: editorPage.curVer < editorPage.maxVer   // есть куда вперёд
+                enabled: !ImageController.busy && editorPage.curVer < editorPage.maxVer
                 onClicked: editorPage.redo()
             }
             Button {
                 text: qsTr("Сброс")
-                enabled: editorPage.curVer > 0
+                enabled: !ImageController.busy && editorPage.curVer > 0
                 onClicked: editorPage.resetToOriginal()
             }
         }
