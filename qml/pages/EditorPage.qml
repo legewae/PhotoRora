@@ -14,18 +14,44 @@ Page{
     // путь к текущей версии; пересчитывается вручную через refreshImage()
     property string imagePath: ""
 
-    // спросить у C++ путь к текущей версии и обновить показ
+    // указатель текущей версии и максимум — для показа и включения кнопок
+    property int curVer: 0
+    property int maxVer: 0
+
+    // спросить у C++ актуальные путь/версии и обновить показ
     function refreshImage() {
         imagePath = SessionManager.sessionImagePath(sessionName)
+        curVer = SessionManager.currentVersion(sessionName)
+        maxVer = SessionManager.maxVersion(sessionName)
     }
 
     // дирижёр: применить выбранный одноразовый инструмент
     function applyInstantTool() {
         if (currentTool === "enhance") {
-            var outPath = SessionManager.newVersionPath(sessionName)   // .../v1.jpg
-            if (ImageController.enhance(imagePath, outPath))           // текущая → новая версия
-                refreshImage()                                         // показ подхватит новый файл
+            var outPath = SessionManager.prepareNextVersion(sessionName)  // отрезает "будущее", даёт путь
+            if (ImageController.enhance(imagePath, outPath)) {            // текущая -> новая версия
+                SessionManager.commitCurrent(sessionName)                // указатель на новую версию
+                refreshImage()
+            }
         }
+    }
+
+    // шаг назад по версиям (без удаления файлов)
+    function undo() {
+        SessionManager.undo(sessionName)
+        refreshImage()
+    }
+
+    // шаг вперёд по версиям
+    function redo() {
+        SessionManager.redo(sessionName)
+        refreshImage()
+    }
+
+    // вернуться к исходному фото (указатель на оригинал)
+    function resetToOriginal() {
+        SessionManager.resetToOriginal(sessionName)
+        refreshImage()
     }
 
     Component.onCompleted: {
@@ -73,6 +99,35 @@ Page{
             visible: currentTool !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             onClicked: editorPage.applyInstantTool()
+        }
+
+        // индикатор: на какой версии стоим
+        Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.secondaryColor
+            text: qsTr("Версия ") + editorPage.curVer + " / " + editorPage.maxVer
+        }
+
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Theme.paddingMedium
+
+            Button {
+                text: qsTr("Отмена")
+                enabled: editorPage.curVer > 0            // есть куда назад
+                onClicked: editorPage.undo()
+            }
+            Button {
+                text: qsTr("Вперёд")
+                enabled: editorPage.curVer < editorPage.maxVer   // есть куда вперёд
+                onClicked: editorPage.redo()
+            }
+            Button {
+                text: qsTr("Сброс")
+                enabled: editorPage.curVer > 0
+                onClicked: editorPage.resetToOriginal()
+            }
         }
     }
 

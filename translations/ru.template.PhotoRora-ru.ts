@@ -42,27 +42,47 @@
 <context>
     <name>EditorPage</name>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="47"/>
+        <location filename="../qml/pages/EditorPage.qml" line="73"/>
         <source>Редактор</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="55"/>
+        <location filename="../qml/pages/EditorPage.qml" line="81"/>
         <source>Выйти</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="72"/>
+        <location filename="../qml/pages/EditorPage.qml" line="98"/>
         <source>Применить</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="84"/>
+        <location filename="../qml/pages/EditorPage.qml" line="109"/>
+        <source>Версия </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="117"/>
+        <source>Отмена</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="122"/>
+        <source>Вперёд</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="127"/>
+        <source>Сброс</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="139"/>
         <source>Выбранный инструмент: </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="84"/>
+        <location filename="../qml/pages/EditorPage.qml" line="139"/>
         <source>Не выбран инструмент</source>
         <translation type="unfinished"></translation>
     </message>
