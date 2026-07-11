@@ -25,13 +25,27 @@ Page{
         maxVer = SessionManager.maxVersion(sessionName)
     }
 
+    // растёт при каждом пересчёте превью — меняет адрес image://preview/...
+    property int previewTick: 0
+
+    // начать/перезапустить живое превью от текущей версии
+    function startPreview() {
+        ImageController.beginPreview(imagePath)
+        ImageController.updatePreview(strengthSlider.value)
+    }
+
+    // выбрали "Улучшение" или сменилась текущая версия — превью строим заново
+    onCurrentToolChanged: if (currentTool === "enhance") startPreview()
+    onImagePathChanged: if (currentTool === "enhance") startPreview()
+
     // дирижёр: применить выбранный одноразовый инструмент
     function applyInstantTool() {
         if (currentTool === "enhance") {
             var outPath = SessionManager.prepareNextVersion(sessionName)  // отрезает "будущее", даёт путь
-            if (ImageController.enhance(imagePath, outPath)) {            // текущая -> новая версия
+            if (ImageController.enhance(imagePath, outPath, strengthSlider.value)) {  // полный размер + сила
                 SessionManager.commitCurrent(sessionName)                // указатель на новую версию
                 refreshImage()
+                strengthSlider.value = 0   // применили — слайдер в ноль, смотрим результат "как есть"
             }
         }
     }
@@ -63,6 +77,15 @@ Page{
         target: ImageController
         onImageLoadedSuccessfully: console.log("Ура победа!");
         onErrorOccurred: console.log("Ошибка загрузки изображения:", message);
+        onPreviewChanged: editorPage.previewTick++   // новый адрес -> Image перерисуется
+    }
+
+    // дебаунс: пересчитываем превью не на каждый пиксель движения слайдера,
+    // а когда палец на мгновение остановился
+    Timer {
+        id: previewDebounce
+        interval: 150
+        onTriggered: ImageController.updatePreview(strengthSlider.value)
     }
 
     Column {
@@ -91,7 +114,24 @@ Page{
             width: parent.width
             height: width
             fillMode: Image.PreserveAspectFit
-            source:  imagePath !== "" ? "file://"+imagePath : ""
+            // в режиме "Улучшение" показываем живое превью из памяти,
+            // иначе — файл текущей версии
+            source: currentTool === "enhance" && editorPage.previewTick > 0
+                    ? "image://preview/p" + editorPage.previewTick
+                    : (imagePath !== "" ? "file://" + imagePath : "")
+        }
+
+        // сила улучшения; виден только в режиме "Улучшение"
+        Slider {
+            id: strengthSlider
+            visible: currentTool === "enhance"
+            width: parent.width
+            minimumValue: 0
+            maximumValue: 1
+            value: 0.5
+            label: qsTr("Сила улучшения")
+            valueText: Math.round(value * 100) + "%"
+            onValueChanged: previewDebounce.restart()
         }
 
         Button {

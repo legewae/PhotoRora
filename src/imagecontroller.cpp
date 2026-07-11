@@ -1,5 +1,7 @@
 #include "imagecontroller.h"
 #include <QFileInfo>
+#include <QElapsedTimer>
+#include <QMutexLocker>
 
 ImageController::ImageController(QObject *parent) : QObject(parent) {}
 
@@ -29,44 +31,93 @@ void ImageController::loadImage(const QString &filePath)
 
     qDebug() << "Изображение успешно импортировано. Размер:" << m_currentImage.size();
     emit imageLoadedSuccessfully();
-
-    // ДАЛЬШЕ: Здесь вы можете вызвать метод вашего OnnxRunner,
-    // предварительно преобразовав QImage в нужный для нейросети формат (RGB, Float32 и т.д.)
 }
 
-bool ImageController::enhance(const QString &inputPath, const QString &outputPath)
+QImage ImageController::applyEnhance(const QImage &src, double strength)
 {
+    // работаем в простом формате с гарантированными R,G,B
+    QImage out = src.convertToFormat(QImage::Format_RGB32);
+
+    // сила 0..1 управляет и контрастом, и яркостью
+    const double contrast = 1.0 + 0.6 * strength;   // 0% -> без изменений, 100% -> x1.6
+    const int brightness = int(30 * strength);      // 0% -> 0, 100% -> +30
+
+    for (int y = 0; y < out.height(); ++y) {
+        QRgb *line = reinterpret_cast<QRgb *>(out.scanLine(y));   // строка пикселей
+        for (int x = 0; x < out.width(); ++x) {
+            // формула контраста относительно середины (128) + яркость, с зажимом в [0..255]
+            int r = qBound(0, int((qRed(line[x])   - 128) * contrast + 128 + brightness), 255);
+            int g = qBound(0, int((qGreen(line[x]) - 128) * contrast + 128 + brightness), 255);
+            int b = qBound(0, int((qBlue(line[x])  - 128) * contrast + 128 + brightness), 255);
+            line[x] = qRgb(r, g, b);
+        }
+    }
+    return out;
+}
+
+bool ImageController::enhance(const QString &inputPath, const QString &outputPath, double strength)
+{
+    QElapsedTimer timer;
+    timer.start();
+
     QImage img;
     if (!img.load(inputPath)) {
         emit errorOccurred("enhance: не удалось загрузить " + inputPath);
         return false;
     }
+    qint64 loadMs = timer.restart();
 
-    // работаем в простом формате с гарантированными R,G,B
-    QImage out = img.convertToFormat(QImage::Format_RGB32);
-
-    const double contrast = 1.2;   // >1 — усилить контраст
-    const int brightness = 10;     // сдвиг яркости
-
-    for (int y = 0; y < out.height(); ++y) {
-        QRgb *line = reinterpret_cast<QRgb *>(out.scanLine(y));   // строка пикселей
-        for (int x = 0; x < out.width(); ++x) {
-            int r = qRed(line[x]);
-            int g = qGreen(line[x]);
-            int b = qBlue(line[x]);
-            // формула контраста относительно середины (128) + яркость, с зажимом в [0..255]
-            r = qBound(0, int((r - 128) * contrast + 128 + brightness), 255);
-            g = qBound(0, int((g - 128) * contrast + 128 + brightness), 255);
-            b = qBound(0, int((b - 128) * contrast + 128 + brightness), 255);
-            line[x] = qRgb(r, g, b);
-        }
-    }
+    QImage out = applyEnhance(img, strength);
+    qint64 processMs = timer.restart();
 
     if (!out.save(outputPath)) {
         emit errorOccurred("enhance: не удалось сохранить " + outputPath);
         return false;
     }
 
-    qDebug() << "enhance: сохранена версия" << outputPath;
+    // замеры по этапам
+    qDebug() << "enhance: загрузка" << loadMs << "мс, обработка" << processMs
+             << "мс, сохранение" << timer.elapsed() << "мс, сила" << strength;
     return true;
+}
+
+void ImageController::beginPreview(const QString &filePath)
+{
+    QImage img;
+    if (!img.load(filePath)) {
+        emit errorOccurred("превью: не удалось загрузить " + filePath);
+        return;
+    }
+
+    QMutexLocker locker(&m_previewMutex);
+    // уменьшенная копия: быстрые пересчёты при движении слайдера
+    m_previewBase = img.scaled(512, 512, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    m_previewResult = m_previewBase;
+    locker.unlock();
+
+    emit previewChanged();
+}
+
+void ImageController::updatePreview(double strength)
+{
+    if (m_previewBase.isNull())
+        return;
+
+    QElapsedTimer timer;
+    timer.start();
+
+    QImage result = applyEnhance(m_previewBase, strength);
+    {
+        QMutexLocker locker(&m_previewMutex);
+        m_previewResult = result;
+    }
+
+    qDebug() << "превью пересчитано за" << timer.elapsed() << "мс (сила" << strength << ")";
+    emit previewChanged();
+}
+
+QImage ImageController::previewImage() const
+{
+    QMutexLocker locker(&m_previewMutex);
+    return m_previewResult;
 }

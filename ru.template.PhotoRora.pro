@@ -7,7 +7,8 @@ SOURCES += src/main.cpp \
     src/sessionmanager.cpp
 HEADERS += \
     src/imagecontroller.h \
-    src/sessionmanager.h
+    src/sessionmanager.h \
+    src/previewimageprovider.h
 
 DISTFILES += rpm/ru.template.PhotoRora.spec \
     qml/pages/EditorPage.qml

@@ -42,47 +42,52 @@
 <context>
     <name>EditorPage</name>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="73"/>
+        <location filename="../qml/pages/EditorPage.qml" line="96"/>
         <source>Редактор</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="81"/>
+        <location filename="../qml/pages/EditorPage.qml" line="104"/>
         <source>Выйти</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="98"/>
+        <location filename="../qml/pages/EditorPage.qml" line="132"/>
+        <source>Сила улучшения</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/EditorPage.qml" line="138"/>
         <source>Применить</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="109"/>
+        <location filename="../qml/pages/EditorPage.qml" line="149"/>
         <source>Версия </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="117"/>
+        <location filename="../qml/pages/EditorPage.qml" line="157"/>
         <source>Отмена</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="122"/>
+        <location filename="../qml/pages/EditorPage.qml" line="162"/>
         <source>Вперёд</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="127"/>
+        <location filename="../qml/pages/EditorPage.qml" line="167"/>
         <source>Сброс</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="139"/>
+        <location filename="../qml/pages/EditorPage.qml" line="179"/>
         <source>Выбранный инструмент: </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="139"/>
+        <location filename="../qml/pages/EditorPage.qml" line="179"/>
         <source>Не выбран инструмент</source>
         <translation type="unfinished"></translation>
     </message>
