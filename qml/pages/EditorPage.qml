@@ -159,34 +159,34 @@ Page{
         }
 
         Row {
+            id: historyRow
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.paddingMedium
 
+            // делим доступную ширину на троих, иначе кнопки вылезают
+            property real buttonWidth: (editorPage.width - 2 * Theme.horizontalPageMargin
+                                        - 2 * spacing) / 3
+
             Button {
+                width: historyRow.buttonWidth
                 text: qsTr("Отмена")
                 // есть куда назад И история не занята фоновой операцией
                 enabled: !ImageController.busy && editorPage.curVer > 0
                 onClicked: editorPage.undo()
             }
             Button {
+                width: historyRow.buttonWidth
                 text: qsTr("Вперёд")
                 enabled: !ImageController.busy && editorPage.curVer < editorPage.maxVer
                 onClicked: editorPage.redo()
             }
             Button {
+                width: historyRow.buttonWidth
                 text: qsTr("Сброс")
                 enabled: !ImageController.busy && editorPage.curVer > 0
                 onClicked: editorPage.resetToOriginal()
             }
         }
-    }
-
-    // Чисто ради теста
-    Label {
-        id: textChosenTool
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: toolStrip.top
-        text: currentTool !== "" ? qsTr("Выбранный инструмент: ") + currentTool : qsTr("Не выбран инструмент")
     }
 
     SilicaListView {
@@ -253,27 +253,47 @@ Page{
             onTriggered: busyPanel.elapsedMs += 100
         }
 
-        Row {
-            anchors.centerIn: parent
-            spacing: Theme.paddingLarge
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.highlightDimmerColor
+            opacity: 0.95
+        }
 
-            BusyIndicator {
-                size: BusyIndicatorSize.Medium
-                running: busyPanel.open
-                anchors.verticalCenter: parent.verticalCenter
+        BusyIndicator {
+            id: busySpinner
+            size: BusyIndicatorSize.Medium
+            running: busyPanel.open
+            anchors {
+                left: parent.left
+                leftMargin: Theme.horizontalPageMargin
+                verticalCenter: parent.verticalCenter
             }
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Идёт обработка\nПожалуйста, подождите... ")
-                      + (busyPanel.elapsedMs / 1000).toFixed(1) + qsTr(" с")
-            }
+        }
 
-            Button {
-                anchors.verticalCenter: parent.verticalCenter
-                width: Theme.itemSizeExtraLarge
-                text: qsTr("Отменить")
-                onClicked: ImageController.cancelOperation()
+        // текст зажат между спиннером и кнопкой
+        Label {
+            anchors {
+                left: busySpinner.right
+                leftMargin: Theme.paddingMedium
+                right: cancelButton.left
+                rightMargin: Theme.paddingMedium
+                verticalCenter: parent.verticalCenter
             }
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            text: qsTr("Идёт обработка... ")
+                  + (busyPanel.elapsedMs / 1000).toFixed(1) + qsTr(" с")
+        }
+
+        Button {
+            id: cancelButton
+            anchors {
+                right: parent.right
+                rightMargin: Theme.horizontalPageMargin
+                verticalCenter: parent.verticalCenter
+            }
+            text: qsTr("Отменить")
+            onClicked: ImageController.cancelOperation()
         }
     }
 }

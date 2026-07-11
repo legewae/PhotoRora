@@ -67,43 +67,32 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="166"/>
+        <location filename="../qml/pages/EditorPage.qml" line="172"/>
         <source>Отмена</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="172"/>
+        <location filename="../qml/pages/EditorPage.qml" line="179"/>
         <source>Вперёд</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="177"/>
+        <location filename="../qml/pages/EditorPage.qml" line="185"/>
         <source>Сброс</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="189"/>
-        <source>Выбранный инструмент: </source>
+        <location filename="../qml/pages/EditorPage.qml" line="284"/>
+        <source>Идёт обработка... </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="189"/>
-        <source>Не выбран инструмент</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="267"/>
-        <source>Идёт обработка
-Пожалуйста, подождите... </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="268"/>
+        <location filename="../qml/pages/EditorPage.qml" line="285"/>
         <source> с</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/EditorPage.qml" line="274"/>
+        <location filename="../qml/pages/EditorPage.qml" line="295"/>
         <source>Отменить</source>
         <translation type="unfinished"></translation>
     </message>
