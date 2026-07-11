@@ -2,8 +2,42 @@
 #include <QFileInfo>
 #include <QElapsedTimer>
 #include <QMutexLocker>
+#include <QtConcurrent>
 
-ImageController::ImageController(QObject *parent) : QObject(parent) {}
+ImageController::ImageController(QObject *parent) : QObject(parent)
+{
+    // когда фоновая работа закончится — вернуться в "свободен" и оповестить QML
+    connect(&m_watcher, &QFutureWatcher<bool>::finished, this, [this]() {
+        m_busy = false;
+        emit busyChanged();
+        emit operationFinished(m_watcher.result());   // result() = что вернула job
+    });
+}
+
+ImageController::~ImageController()
+{
+    // корректное завершение фонового потока при выходе (требование ТЗ)
+    m_watcher.waitForFinished();
+}
+
+void ImageController::runInBackground(std::function<bool()> job)
+{
+    if (m_busy)
+        return;                    // одна операция за раз
+    m_busy = true;
+    emit busyChanged();            // QML: "занят!" -> панель выезжает
+    m_watcher.setFuture(QtConcurrent::run(job));   // функцию — в фоновый поток
+}
+
+void ImageController::enhanceAsync(const QString &inputPath,
+                                   const QString &outputPath, double strength)
+{
+    // упаковываем вызов в лямбду и отдаём обёртке
+    runInBackground([this, inputPath, outputPath, strength]() {
+        QThread::sleep(3); // ТЕСТ: Убрать, когда будут реальные инструменты;
+        return enhance(inputPath, outputPath, strength);
+    });
+}
 
 void ImageController::loadImage(const QString &filePath)
 {

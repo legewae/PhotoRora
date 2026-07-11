@@ -38,15 +38,14 @@ Page{
     onCurrentToolChanged: if (currentTool === "enhance") startPreview()
     onImagePathChanged: if (currentTool === "enhance") startPreview()
 
-    // дирижёр: применить выбранный одноразовый инструмент
+    // куда пишется версия, которую сейчас считает фоновый поток
+    property string pendingOutPath: ""
+
+    // дирижёр: запустить инструмент в фоне и НЕ ждать (ответ придёт сигналом)
     function applyInstantTool() {
         if (currentTool === "enhance") {
-            var outPath = SessionManager.prepareNextVersion(sessionName)  // отрезает "будущее", даёт путь
-            if (ImageController.enhance(imagePath, outPath, strengthSlider.value)) {  // полный размер + сила
-                SessionManager.commitCurrent(sessionName)                // указатель на новую версию
-                refreshImage()
-                strengthSlider.value = 0   // применили — слайдер в ноль, смотрим результат "как есть"
-            }
+            pendingOutPath = SessionManager.prepareNextVersion(sessionName)  // отрезает "будущее", даёт путь
+            ImageController.enhanceAsync(imagePath, pendingOutPath, strengthSlider.value)
         }
     }
 
@@ -78,6 +77,14 @@ Page{
         onImageLoadedSuccessfully: console.log("Ура победа!");
         onErrorOccurred: console.log("Ошибка загрузки изображения:", message);
         onPreviewChanged: editorPage.previewTick++   // новый адрес -> Image перерисуется
+        // фоновая операция закончилась: фиксируем версию и обновляем показ
+        onOperationFinished: {
+            if (success) {
+                SessionManager.commitCurrent(sessionName)
+                refreshImage()
+                strengthSlider.value = 0   // слайдер в ноль, смотрим результат "как есть"
+            }
+        }
     }
 
     // дебаунс: пересчитываем превью не на каждый пиксель движения слайдера,
@@ -137,6 +144,7 @@ Page{
         Button {
             text: qsTr("Применить")
             visible: currentTool !== ""
+            enabled: !ImageController.busy   // нельзя запустить вторую операцию поверх
             anchors.horizontalCenter: parent.horizontalCenter
             onClicked: editorPage.applyInstantTool()
         }
@@ -222,6 +230,41 @@ Page{
                 }
             }
             onClicked: currentTool = toolId
+        }
+    }
+
+    // выезжающая сверху панель "идёт обработка" с таймером
+    DockedPanel {
+        id: busyPanel
+        dock: Dock.Top                      // сверху: снизу занято лентой инструментов
+        width: parent.width
+        height: Theme.itemSizeExtraLarge
+        open: ImageController.busy          // busy сам обновляется, выезжает только когда есть задача
+
+        property int elapsedMs: 0
+        onOpenChanged: if (open) elapsedMs = 0   // Обнуляем время с новой задачей
+
+        Timer {
+            running: ImageController.busy   // тикает, только пока занят
+            interval: 100
+            repeat: true
+            onTriggered: busyPanel.elapsedMs += 100
+        }
+
+        Row {
+            anchors.centerIn: parent
+            spacing: Theme.paddingLarge
+
+            BusyIndicator {
+                size: BusyIndicatorSize.Medium
+                running: busyPanel.open
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Идёт обработка\nПожалуйста, подождите... ")
+                      + (busyPanel.elapsedMs / 1000).toFixed(1) + qsTr(" с")
+            }
         }
     }
 }

@@ -6,16 +6,24 @@
 #include <QDebug>   // Обязательно для QDebug
 #include <QString>
 #include <QMutex>
+#include <QFutureWatcher>
+#include <functional>
 
 class ImageController : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
 public:
     explicit ImageController(QObject *parent = nullptr);
+    ~ImageController();
+
+    bool busy() const { return m_busy; }
 
     Q_INVOKABLE void loadImage(const QString &filePath);
     // применить улучшение с силой strength (0..1) к файлу в полном разрешении
     Q_INVOKABLE bool enhance(const QString &inputPath, const QString &outputPath, double strength);
+    Q_INVOKABLE void enhanceAsync(const QString &inputPath,
+                                  const QString &outputPath, double strength);
 
     // --- живое превью: считается на уменьшенной копии, файлы не пишутся ---
     Q_INVOKABLE void beginPreview(const QString &filePath);  // загрузить базу превью и уменьшить
@@ -26,9 +34,15 @@ signals:
     void imageLoadedSuccessfully();
     void errorOccurred(const QString &message);
     void previewChanged();   // превью пересчитано — QML может перерисовать
+    void busyChanged();
+    void operationFinished(bool success);
 
 private:
     static QImage applyEnhance(const QImage &src, double strength);   // сам алгоритм (один на превью и полный размер)
+    void runInBackground(std::function<bool()> job);   // обёртка: функцию - в фоновый поток. Сделана, чтобы можно было легко выполнять любые фоновые задачи
+
+    QFutureWatcher<bool> m_watcher;   // наблюдатель за фоновой работой
+    bool m_busy = false;
 
     QImage m_currentImage;
     QImage m_previewBase;     // уменьшенная копия текущей версии

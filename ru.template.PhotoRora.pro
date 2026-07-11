@@ -1,6 +1,7 @@
 TARGET = ru.template.PhotoRora
 CONFIG += auroraapp
 PKGCONFIG += auroraapp
+QT += concurrent
 
 SOURCES += src/main.cpp \
     src/imagecontroller.cpp \
