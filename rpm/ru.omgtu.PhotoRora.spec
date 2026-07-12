@@ -1,3 +1,6 @@
+%define __provides_exclude_from ^%{_datadir}/%{name}/lib/.*$
+%define __requires_exclude ^libonnxruntime.*$
+
 Name:       ru.omgtu.PhotoRora
 Summary:    Photo editor with AI offline
 Version:    0.1
@@ -11,6 +14,10 @@ BuildRequires:  pkgconfig(auroraapp)
 BuildRequires:  pkgconfig(Qt5Core)
 BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Quick)
+BuildRequires:  pkgconfig(Qt5Concurrent)
+BuildRequires:  qt5-qttools-linguist
+BuildRequires:  cmake
+BuildRequires:  ninja
 
 %description
 PhotoRora — offline photo editor with AI background removal and filters.
@@ -21,11 +28,12 @@ PhotoRora — offline photo editor with AI background removal and filters.
 %autosetup
 
 %build
-%qmake5
-%make_build
+# Conan-шаги (onnxruntime) временно отключены — вернём, когда настроим профили Conan.
+%cmake -GNinja -DCMAKE_SYSTEM_PROCESSOR=%{_arch}
+%ninja_build
 
 %install
-%make_install
+%ninja_install
 %{?aurora_application_install}
 
 %files
