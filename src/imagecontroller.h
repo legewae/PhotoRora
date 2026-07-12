@@ -5,21 +5,58 @@
 #include <QImage>
 #include <QDebug>
 #include <QString>
+#include <QMutex>
+#include <QFutureWatcher>
+#include <functional>
+#include <atomic>
 
 class ImageController : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
 public:
     explicit ImageController(QObject *parent = nullptr);
+    ~ImageController();
+
+    bool busy() const { return m_busy; }
 
     Q_INVOKABLE void loadImage(const QString &filePath);
+    // применить улучшение с силой strength (0..1) к файлу в полном разрешении
+    Q_INVOKABLE bool enhance(const QString &inputPath, const QString &outputPath, double strength);
+    Q_INVOKABLE void enhanceAsync(const QString &inputPath,
+                                  const QString &outputPath, double strength);
+
+    Q_INVOKABLE void grayscaleAsync(const QString &inputPath, const QString &outputPath);
+    Q_INVOKABLE bool grayscale(const QString &inputPath, const QString &outputPath);
+
+    Q_INVOKABLE void cancelOperation();   // попросить фоновую операцию остановиться
+
+    // --- живое превью: считается на уменьшенной копии, файлы не пишутся ---
+    Q_INVOKABLE void beginPreview(const QString &filePath);  // загрузить базу превью и уменьшить
+    // пересчитать превью выбранным инструментом (toolId решает, какой алгоритм)
+    Q_INVOKABLE void updatePreview(const QString &toolId, double strength);
+    QImage previewImage() const;                             // отдать результат (для image provider)
 
 signals:
     void imageLoadedSuccessfully();
     void errorOccurred(const QString &message);
+    void previewChanged();   // превью пересчитано — QML может перерисовать
+    void busyChanged();
+    void operationFinished(bool success);
 
 private:
+    QImage applyEnhance(const QImage &src, double strength) const;
+    QImage applyGrayscale(const QImage &src) const;   // алгоритмы — внутренняя кухня, наружу их не зовут
+    void runInBackground(std::function<bool()> job);   // обёртка: функцию - в фоновый поток. Сделана, чтобы можно было легко выполнять любые фоновые задачи
+
+    QFutureWatcher<bool> m_watcher;   // наблюдатель за фоновой работой
+    bool m_busy = false;
+    std::atomic<bool> m_cancelRequested {false};   // "просьба остановиться" (пишет UI, читает поток)
+
     QImage m_currentImage;
+    QImage m_previewBase;     // уменьшенная копия текущей версии
+    QImage m_previewResult;   // база после applyEnhance
+    mutable QMutex m_previewMutex;   // QML запрашивает превью из другого потока
 };
 
 #endif

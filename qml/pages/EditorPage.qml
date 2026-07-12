@@ -1,0 +1,309 @@
+import QtQuick 2.6
+import Sailfish.Silica 1.0
+import Sailfish.Pickers 1.0
+
+Page{
+    id: editorPage
+
+    property string currentTool : ""
+
+    // Не будем разрешать возвращаться обратно из страницы сессии свайпом
+    backNavigation: false
+
+    property string sessionName: ""
+    // путь к текущей версии; пересчитывается вручную через refreshImage()
+    property string imagePath: ""
+
+    // указатель текущей версии и максимум — для показа и включения кнопок
+    property int curVer: 0
+    property int maxVer: 0
+
+    // спросить у C++ актуальные путь/версии и обновить показ
+    function refreshImage() {
+        imagePath = SessionManager.sessionImagePath(sessionName)
+        curVer = SessionManager.currentVersion(sessionName)
+        maxVer = SessionManager.maxVersion(sessionName)
+    }
+
+    // растёт при каждом пересчёте превью, меняет адрес image://preview/...
+    property int previewTick: 0
+
+    // у каких инструментов есть живое превью (растёт вместе с updatePreview в C++)
+    function toolHasPreview(tool) {
+        return tool === "enhance" || tool === "grayscale"
+    }
+
+    // начать/перезапустить живое превью от текущей версии
+    function startPreview() {
+        ImageController.beginPreview(imagePath)
+        ImageController.updatePreview(currentTool, strengthSlider.value)
+    }
+
+    // выбрали инструмент с превью или сменилась текущая версия, превью строим заново
+    onCurrentToolChanged: if (toolHasPreview(currentTool)) startPreview()
+    onImagePathChanged: if (toolHasPreview(currentTool)) startPreview()
+
+    // куда пишется версия, которую сейчас считает фоновый поток
+    property string pendingOutPath: ""
+
+    // дирижёр: запустить инструмент в фоне и НЕ ждать (ответ придёт сигналом)
+    function applyInstantTool() {
+        if (currentTool === "enhance") {
+            pendingOutPath = SessionManager.prepareNextVersion(sessionName)  // отрезает "будущее", даёт путь
+            ImageController.enhanceAsync(imagePath, pendingOutPath, strengthSlider.value)
+        } else
+        if (currentTool === "grayscale") {
+            pendingOutPath = SessionManager.prepareNextVersion(sessionName)
+            ImageController.grayscaleAsync(imagePath, pendingOutPath)
+        }
+    }
+
+    // шаг назад по версиям (без удаления файлов)
+    function undo() {
+        SessionManager.undo(sessionName)
+        refreshImage()
+    }
+
+    // шаг вперёд по версиям
+    function redo() {
+        SessionManager.redo(sessionName)
+        refreshImage()
+    }
+
+    // вернуться к исходному фото (указатель на оригинал)
+    function resetToOriginal() {
+        SessionManager.resetToOriginal(sessionName)
+        refreshImage()
+    }
+
+    Component.onCompleted: {
+        refreshImage()                      // сначала вычислили путь
+        ImageController.loadImage(imagePath)
+    }
+
+    Connections {
+        target: ImageController
+        onImageLoadedSuccessfully: console.log("Ура победа!");
+        onErrorOccurred: console.log("Ошибка загрузки изображения:", message);
+        onPreviewChanged: editorPage.previewTick++   // новый адрес -> Image перерисуется
+        // фоновая операция закончилась: фиксируем версию и обновляем показ
+        onOperationFinished: {
+            if (success) {
+                SessionManager.commitCurrent(sessionName)
+                refreshImage()
+                strengthSlider.value = 0   // слайдер в ноль, смотрим результат "как есть"
+            }
+        }
+    }
+
+    // дебаунс: пересчитываем превью не на каждый пиксель движения слайдера,
+    // а когда палец на мгновение остановился
+    Timer {
+        id: previewDebounce
+        interval: 150
+        onTriggered: ImageController.updatePreview(currentTool, strengthSlider.value)
+    }
+
+    Column {
+        width: parent.width
+        spacing: Theme.paddingLarge
+
+        PageHeader {
+            title: qsTr("Редактор")
+
+            Button {
+                id: returnBackButton
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+
+                width: parent.width/2.5
+                text: qsTr("Выйти");
+                enabled: !ImageController.busy   // не уходить, пока поток пишет версию
+
+                onClicked: {
+                    // Базовая фича, в будущем надо сделать сохранение и выйти, пока тест
+                    pageStack.pop()
+                }
+            }
+        }
+
+        Image {
+            width: parent.width
+            height: width
+            fillMode: Image.PreserveAspectFit
+            // у инструмента есть превью - показываем его из памяти,
+            // иначе файл текущей версии
+            source: toolHasPreview(currentTool) && editorPage.previewTick > 0
+                    ? "image://preview/p" + editorPage.previewTick
+                    : (imagePath !== "" ? "file://" + imagePath : "")
+        }
+
+        // сила улучшения; виден только в режиме "Улучшение"
+        Slider {
+            id: strengthSlider
+            visible: currentTool === "enhance"
+            width: parent.width
+            minimumValue: 0
+            maximumValue: 1
+            value: 0.5
+            label: qsTr("Сила улучшения")
+            valueText: Math.round(value * 100) + "%"
+            onValueChanged: previewDebounce.restart()
+        }
+
+        Button {
+            text: qsTr("Применить")
+            visible: currentTool !== ""
+            enabled: !ImageController.busy   // нельзя запустить вторую операцию поверх
+            anchors.horizontalCenter: parent.horizontalCenter
+            onClicked: editorPage.applyInstantTool()
+        }
+
+        // индикатор: на какой версии стоим
+        Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.secondaryColor
+            text: qsTr("Версия ") + editorPage.curVer + " / " + editorPage.maxVer
+        }
+
+        Row {
+            id: historyRow
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Theme.paddingMedium
+
+            // делим доступную ширину на троих, иначе кнопки вылезают
+            property real buttonWidth: (editorPage.width - 2 * Theme.horizontalPageMargin
+                                        - 2 * spacing) / 3
+
+            Button {
+                width: historyRow.buttonWidth
+                text: qsTr("Отмена")
+                // есть куда назад И история не занята фоновой операцией
+                enabled: !ImageController.busy && editorPage.curVer > 0
+                onClicked: editorPage.undo()
+            }
+            Button {
+                width: historyRow.buttonWidth
+                text: qsTr("Вперёд")
+                enabled: !ImageController.busy && editorPage.curVer < editorPage.maxVer
+                onClicked: editorPage.redo()
+            }
+            Button {
+                width: historyRow.buttonWidth
+                text: qsTr("Сброс")
+                enabled: !ImageController.busy && editorPage.curVer > 0
+                onClicked: editorPage.resetToOriginal()
+            }
+        }
+    }
+
+    SilicaListView {
+        id: toolStrip
+        orientation: ListView.Horizontal
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: Theme.itemSizeLarge
+
+        // Заполним базовыми инструментами для теста
+        model: ListModel {
+                ListElement { toolId: "enhance"; title: "Улучшение"; type: "instant" }
+                ListElement { toolId: "background"; title: "Фон"; type: "instant" }
+                ListElement { toolId: "brush"; title: "Кисть"; type: "interactive" }
+                ListElement { toolId: "grayscale"; title: "Ч/Б"; type: "instant"}
+            }
+
+        delegate: BackgroundItem {
+            id: toolDelegate
+            width: Theme.itemSizeExtraLarge          // шире — чтобы подпись влезала
+            height: toolStrip.height
+            highlighted: currentTool === toolId      // фон подсветки у выбранного
+
+            Column {
+                anchors.centerIn: parent
+                width: parent.width
+                spacing: Theme.paddingSmall
+
+                Image {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    source: icon                      // путь к иконке из модели
+                    width: Theme.iconSizeMedium
+                    height: Theme.iconSizeMedium
+                }
+                Label {
+                    width: parent.width - 2 * Theme.paddingSmall
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    text: title
+                    font.pixelSize: Theme.fontSizeExtraSmall     // мелкий шрифт подписи
+                    truncationMode: TruncationMode.Fade          // длинное - плавно затухает, а не режется
+                    color: highlighted ? Theme.highlightColor : Theme.primaryColor
+                }
+            }
+            onClicked: currentTool = toolId
+        }
+    }
+
+    // выезжающая сверху панель "идёт обработка" с таймером
+    DockedPanel {
+        id: busyPanel
+        dock: Dock.Top                      // сверху: снизу занято лентой инструментов
+        width: parent.width
+        height: Theme.itemSizeExtraLarge
+        open: ImageController.busy          // busy сам обновляется, выезжает только когда есть задача
+
+        property int elapsedMs: 0
+        onOpenChanged: if (open) elapsedMs = 0   // Обнуляем время с новой задачей
+
+        Timer {
+            running: ImageController.busy   // тикает, только пока занят
+            interval: 100
+            repeat: true
+            onTriggered: busyPanel.elapsedMs += 100
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.highlightDimmerColor
+            opacity: 0.95
+        }
+
+        BusyIndicator {
+            id: busySpinner
+            size: BusyIndicatorSize.Medium
+            running: busyPanel.open
+            anchors {
+                left: parent.left
+                leftMargin: Theme.horizontalPageMargin
+                verticalCenter: parent.verticalCenter
+            }
+        }
+
+        // текст зажат между спиннером и кнопкой
+        Label {
+            anchors {
+                left: busySpinner.right
+                leftMargin: Theme.paddingMedium
+                right: cancelButton.left
+                rightMargin: Theme.paddingMedium
+                verticalCenter: parent.verticalCenter
+            }
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            text: qsTr("Идёт обработка... ")
+                  + (busyPanel.elapsedMs / 1000).toFixed(1) + qsTr(" с")
+        }
+
+        Button {
+            id: cancelButton
+            anchors {
+                right: parent.right
+                rightMargin: Theme.horizontalPageMargin
+                verticalCenter: parent.verticalCenter
+            }
+            text: qsTr("Отменить")
+            onClicked: ImageController.cancelOperation()
+        }
+    }
+}
