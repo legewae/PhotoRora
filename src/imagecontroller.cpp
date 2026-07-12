@@ -202,7 +202,7 @@ void ImageController::beginPreview(const QString &filePath)
     emit previewChanged();
 }
 
-void ImageController::updatePreview(double strength)
+void ImageController::updatePreview(const QString &toolId, double strength)
 {
     if (m_previewBase.isNull())
         return;
@@ -210,7 +210,15 @@ void ImageController::updatePreview(double strength)
     QElapsedTimer timer;
     timer.start();
 
-    QImage result = applyEnhance(m_previewBase, strength);
+    // единая точка ветвления превью: каждый новый инструмент добавляет сюда строчку
+    QImage result;
+    if (toolId == "enhance")
+        result = applyEnhance(m_previewBase, strength);
+    else if (toolId == "grayscale")
+        result = applyGrayscale(m_previewBase);
+    else
+        return;   // у инструмента (пока) нет превью — показ не трогаем
+
     if (result.isNull())
         return;   // защита: пустышку (например, из-за отмены) в превью не кладём
 

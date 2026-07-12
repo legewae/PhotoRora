@@ -26,7 +26,6 @@ public:
     Q_INVOKABLE void enhanceAsync(const QString &inputPath,
                                   const QString &outputPath, double strength);
 
-    QImage applyGrayscale(const QImage &src) const;
     Q_INVOKABLE void grayscaleAsync(const QString &inputPath, const QString &outputPath);
     Q_INVOKABLE bool grayscale(const QString &inputPath, const QString &outputPath);
 
@@ -34,7 +33,8 @@ public:
 
     // --- живое превью: считается на уменьшенной копии, файлы не пишутся ---
     Q_INVOKABLE void beginPreview(const QString &filePath);  // загрузить базу превью и уменьшить
-    Q_INVOKABLE void updatePreview(double strength);         // пересчитать превью с новой силой
+    // пересчитать превью выбранным инструментом (toolId решает, какой алгоритм)
+    Q_INVOKABLE void updatePreview(const QString &toolId, double strength);
     QImage previewImage() const;                             // отдать результат (для image provider)
 
 signals:
@@ -46,6 +46,7 @@ signals:
 
 private:
     QImage applyEnhance(const QImage &src, double strength) const;
+    QImage applyGrayscale(const QImage &src) const;   // алгоритмы — внутренняя кухня, наружу их не зовут
     void runInBackground(std::function<bool()> job);   // обёртка: функцию - в фоновый поток. Сделана, чтобы можно было легко выполнять любые фоновые задачи
 
     QFutureWatcher<bool> m_watcher;   // наблюдатель за фоновой работой

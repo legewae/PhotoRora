@@ -25,18 +25,23 @@ Page{
         maxVer = SessionManager.maxVersion(sessionName)
     }
 
-    // растёт при каждом пересчёте превью — меняет адрес image://preview/...
+    // растёт при каждом пересчёте превью, меняет адрес image://preview/...
     property int previewTick: 0
+
+    // у каких инструментов есть живое превью (растёт вместе с updatePreview в C++)
+    function toolHasPreview(tool) {
+        return tool === "enhance" || tool === "grayscale"
+    }
 
     // начать/перезапустить живое превью от текущей версии
     function startPreview() {
         ImageController.beginPreview(imagePath)
-        ImageController.updatePreview(strengthSlider.value)
+        ImageController.updatePreview(currentTool, strengthSlider.value)
     }
 
-    // выбрали "Улучшение" или сменилась текущая версия — превью строим заново
-    onCurrentToolChanged: if (currentTool === "enhance") startPreview()
-    onImagePathChanged: if (currentTool === "enhance") startPreview()
+    // выбрали инструмент с превью или сменилась текущая версия, превью строим заново
+    onCurrentToolChanged: if (toolHasPreview(currentTool)) startPreview()
+    onImagePathChanged: if (toolHasPreview(currentTool)) startPreview()
 
     // куда пишется версия, которую сейчас считает фоновый поток
     property string pendingOutPath: ""
@@ -96,7 +101,7 @@ Page{
     Timer {
         id: previewDebounce
         interval: 150
-        onTriggered: ImageController.updatePreview(strengthSlider.value)
+        onTriggered: ImageController.updatePreview(currentTool, strengthSlider.value)
     }
 
     Column {
@@ -126,9 +131,9 @@ Page{
             width: parent.width
             height: width
             fillMode: Image.PreserveAspectFit
-            // в режиме "Улучшение" показываем живое превью из памяти,
-            // иначе — файл текущей версии
-            source: currentTool === "enhance" && editorPage.previewTick > 0
+            // у инструмента есть превью - показываем его из памяти,
+            // иначе файл текущей версии
+            source: toolHasPreview(currentTool) && editorPage.previewTick > 0
                     ? "image://preview/p" + editorPage.previewTick
                     : (imagePath !== "" ? "file://" + imagePath : "")
         }
