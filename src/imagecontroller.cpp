@@ -132,6 +132,59 @@ bool ImageController::enhance(const QString &inputPath, const QString &outputPat
     return true;
 }
 
+QImage ImageController::applyGrayscale(const QImage &src) const
+{
+    QImage out = src.convertToFormat(QImage::Format_RGB32);
+    for (int y = 0; y < out.height(); ++y) {
+        if (m_cancelRequested.load())      // Если инструмент отменяют, то возвращаем пустышку. Это уже надо как шаблон к каждому инструменту применять
+            return QImage();
+        QRgb *line = reinterpret_cast<QRgb *>(out.scanLine(y));
+        for (int x = 0; x < out.width(); ++x) {
+            int gray = qGray(line[x]);
+            line[x] = qRgb(gray, gray, gray);
+        }
+    }
+    return out;
+}
+
+bool ImageController::grayscale(const QString &inputPath, const QString &outputPath){
+    QElapsedTimer timer;
+    timer.start();
+
+    QImage img;
+    if (!img.load(inputPath)) {
+        emit errorOccurred("grayscale: не удалось загрузить " + inputPath);
+        return false;
+    }
+    qint64 loadMs = timer.restart();
+
+    QImage out = applyGrayscale(img);
+    qint64 processMs = timer.restart();
+
+    if (out.isNull()) {
+        // работа была отменена — ничего не сохраняем, версия не появится
+        qDebug() << "grayscale: отменено пользователем";
+        return false;
+    }
+
+    if (!out.save(outputPath)) {
+        emit errorOccurred("grayscale: не удалось сохранить " + outputPath);
+        return false;
+    }
+
+    // замеры по этапам
+    qDebug() << "grayscale: загрузка" << loadMs << "мс, обработка" << processMs
+             << "мс, сохранение" << timer.elapsed();
+    return true;
+}
+
+void ImageController::grayscaleAsync(const QString &inputPath, const QString &outputPath)
+{
+    runInBackground([this, inputPath, outputPath]() {
+        return grayscale(inputPath, outputPath);
+    });
+}
+
 void ImageController::beginPreview(const QString &filePath)
 {
     QImage img;

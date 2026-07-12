@@ -46,6 +46,10 @@ Page{
         if (currentTool === "enhance") {
             pendingOutPath = SessionManager.prepareNextVersion(sessionName)  // отрезает "будущее", даёт путь
             ImageController.enhanceAsync(imagePath, pendingOutPath, strengthSlider.value)
+        } else
+        if (currentTool === "grayscale") {
+            pendingOutPath = SessionManager.prepareNextVersion(sessionName)
+            ImageController.grayscaleAsync(imagePath, pendingOutPath)
         }
     }
 
@@ -202,6 +206,7 @@ Page{
                 ListElement { toolId: "enhance"; title: "Улучшение"; type: "instant" }
                 ListElement { toolId: "background"; title: "Фон"; type: "instant" }
                 ListElement { toolId: "brush"; title: "Кисть"; type: "interactive" }
+                ListElement { toolId: "grayscale"; title: "Ч/Б"; type: "instant"}
             }
 
         delegate: BackgroundItem {

@@ -25,6 +25,11 @@ public:
     Q_INVOKABLE bool enhance(const QString &inputPath, const QString &outputPath, double strength);
     Q_INVOKABLE void enhanceAsync(const QString &inputPath,
                                   const QString &outputPath, double strength);
+
+    QImage applyGrayscale(const QImage &src) const;
+    Q_INVOKABLE void grayscaleAsync(const QString &inputPath, const QString &outputPath);
+    Q_INVOKABLE bool grayscale(const QString &inputPath, const QString &outputPath);
+
     Q_INVOKABLE void cancelOperation();   // попросить фоновую операцию остановиться
 
     // --- живое превью: считается на уменьшенной копии, файлы не пишутся ---
