@@ -35,88 +35,78 @@
     <name>DefaultCoverPage</name>
     <message>
         <location filename="../qml/cover/DefaultCoverPage.qml" line="10"/>
-        <source>Template</source>
-        <translation>Template</translation>
-    </message>
-</context>
-<context>
-    <name>EditorPage</name>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="112"/>
-        <source>Редактор</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="120"/>
-        <source>Выйти</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="149"/>
-        <source>Сила улучшения</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="155"/>
-        <source>Применить</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="167"/>
-        <source>Версия </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="181"/>
-        <source>Отмена</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="188"/>
-        <source>Вперёд</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="194"/>
-        <source>Сброс</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="294"/>
-        <source>Идёт обработка... </source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="295"/>
-        <source> с</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/EditorPage.qml" line="305"/>
-        <source>Отменить</source>
+        <source>Работай с изображением!</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>MainPage</name>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="16"/>
-        <source>Новая сессия</source>
+        <location filename="../qml/pages/MainPage.qml" line="8"/>
+        <source>Выберите фотографию из галереи или из системных файлов.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="24"/>
-        <source>Мои сессии</source>
+        <location filename="../qml/pages/MainPage.qml" line="14"/>
+        <source>Не удалось получить путь к выбранному изображению.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="42"/>
-        <source>Удаление</source>
+        <location filename="../qml/pages/MainPage.qml" line="20"/>
+        <source>Фотография выбрана. Импортируем её в приложение...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/MainPage.qml" line="50"/>
-        <source>Удалить</source>
+        <location filename="../qml/pages/MainPage.qml" line="37"/>
+        <source>Изображение успешно импортировано. Можно продолжать работу.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="53"/>
+        <source>Выбрать из галереи</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="57"/>
+        <source>Выбрать из файлов</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="68"/>
+        <source>Импорт фотографии</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="78"/>
+        <source>Подготовьте изображение для дальнейшего офлайн-редактирования</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="111"/>
+        <source>Хорошее редактирование начинается с аккуратного импорта</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="120"/>
+        <source>Основной сценарий — выбор фото из галереи. Если нужно, можно открыть его и из системных файлов.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="154"/>
+        <source>Здесь появится предпросмотр</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MainPage.qml" line="163"/>
+        <source>Поддерживаемые форматы: JPG, PNG, BMP, WEBP</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SystemFilePickerPage</name>
+    <message>
+        <location filename="../qml/pages/SystemFilePickerPage.qml" line="9"/>
+        <source>Выберите файл</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

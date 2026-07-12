@@ -2,8 +2,8 @@
 #define IMAGECONTROLLER_H
 
 #include <QObject>
-#include <QImage>   // Обязательно для QImage
-#include <QDebug>   // Обязательно для QDebug
+#include <QImage>
+#include <QDebug>
 #include <QString>
 #include <QMutex>
 #include <QFutureWatcher>
@@ -59,4 +59,4 @@ private:
     mutable QMutex m_previewMutex;   // QML запрашивает превью из другого потока
 };
 
-#endif // IMAGECONTROLLER_H
+#endif

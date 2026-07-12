@@ -1,10 +1,17 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
-import Sailfish.Pickers 1.0
 
 Page {
     id: mainPage
     allowedOrientations: Orientation.All
+
+    // общий финал обоих пикеров: создать сессию из фото и открыть редактор
+    function createSessionFrom(filePath) {
+        var sessionName = SessionManager.createSession(filePath)
+        // .replaceAbove вместо .push, чтобы страница пикера убралась из стопки
+        pageStack.replaceAbove(mainPage, Qt.resolvedUrl("EditorPage.qml"),
+                               { sessionName: sessionName })
+    }
 
     SilicaListView
     {
@@ -13,10 +20,12 @@ Page {
 
         PullDownMenu {
             MenuItem {
-                text: qsTr("Новая сессия")
-                onClicked: {
-                    pageStack.push(filePickerComponent)
-                }
+                text: qsTr("Новая сессия из галереи")
+                onClicked: pageStack.push(galleryPickerComponent)
+            }
+            MenuItem {
+                text: qsTr("Новая сессия из файлов")
+                onClicked: pageStack.push(filePickerComponent)
             }
         }
 
@@ -77,16 +86,18 @@ Page {
     }
 
     Component {
+        id: galleryPickerComponent
+
+        GalleryPickerPage {
+            onFileSelected: mainPage.createSessionFrom(filePath)
+        }
+    }
+
+    Component {
         id: filePickerComponent
-        FilePickerPage {
-            nameFilters: [ '*.jpg', '*.jpeg', '*.png' ]
-            onSelectedContentPropertiesChanged: {
-                // создаём сессию из выбранного фото и получаем её имя
-                var sessionName = SessionManager.createSession(selectedContentProperties.filePath)
-                // .replaceAbove вместо .push, чтобы FilePickerPage убрался
-                pageStack.replaceAbove(mainPage, Qt.resolvedUrl("EditorPage.qml"),
-                                           { sessionName: sessionName })
-            }
+
+        SystemFilePickerPage {
+            onFileSelected: mainPage.createSessionFrom(filePath)
         }
     }
 }

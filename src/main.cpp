@@ -9,6 +9,9 @@ int main(int argc, char *argv[])
     QScopedPointer<QGuiApplication> application(Aurora::Application::application(argc, argv));
     QScopedPointer<QQuickView> view(Aurora::Application::createView());
 
+    application->setOrganizationName(QStringLiteral("ru.omgtu"));
+    application->setApplicationName(QStringLiteral("PhotoRora"));
+
     // Создаем экземпляры классов
     ImageController imageController;
     SessionManager sessionManager;
