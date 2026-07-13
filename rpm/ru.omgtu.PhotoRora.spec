@@ -18,6 +18,7 @@ BuildRequires:  pkgconfig(Qt5Concurrent)
 BuildRequires:  qt5-qttools-linguist
 BuildRequires:  cmake
 BuildRequires:  ninja
+BuildRequires:  conan
 
 %description
 PhotoRora — offline photo editor with AI background removal and filters.
@@ -28,12 +29,23 @@ PhotoRora — offline photo editor with AI background removal and filters.
 %autosetup
 
 %build
-# Conan-шаги (onnxruntime) временно отключены — вернём, когда настроим профили Conan.
+CONAN_LIB_DIR="%{_builddir}/conan-libs/"
+%{set_build_flags}
+rm -f "$CONAN_LIB_DIR/conanrun.sh"
+conan-install-if-modified --source-folder="%{_sourcedir}/.." \
+    --output-folder="$CONAN_LIB_DIR" -vwarning
+PKG_CONFIG_PATH="$CONAN_LIB_DIR":$PKG_CONFIG_PATH
+export PKG_CONFIG_PATH
 %cmake -GNinja -DCMAKE_SYSTEM_PROCESSOR=%{_arch}
 %ninja_build
 
 %install
 %ninja_install
+EXECUTABLE="%{buildroot}/%{_bindir}/%{name}"
+CONAN_LIB_DIR="%{_builddir}/conan-libs/"
+SHARED_LIBRARIES="%{buildroot}/%{_datadir}/%{name}/lib"
+mkdir -p "$SHARED_LIBRARIES"
+conan-deploy-libraries "$EXECUTABLE" "$CONAN_LIB_DIR" "$SHARED_LIBRARIES"
 %{?aurora_application_install}
 
 %files
