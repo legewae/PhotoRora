@@ -14,5 +14,9 @@ class Application(ConanFile):
         self.requires("nlohmann_json/3.11.3@aurora#90005bbeeff6c2749ad9071a892b4e3d", override=True)
 
         # Зависимости ONNX тоже
-        self.requires("pthreadpool/cci.20210218@aurora", override=True)
-        self.requires("xnnpack/cci.20240229@aurora", override=True)
+        # pthreadpool нужен современный (xnnpack требует функций *_with_thread),
+        # но его готовый бинарник собран с НОВЫМ fxdiv. Поэтому pthreadpool
+        # собирается из исходников против нашего старого fxdiv — см. --build
+        # в spec-файле. Библиотека крошечная, сборка занимает секунды.
+        self.requires("pthreadpool/cci.20231129@aurora", override=True)
+        self.requires("xnnpack/cci.20231026@aurora", override=True)

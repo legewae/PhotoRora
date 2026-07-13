@@ -21,10 +21,12 @@ Page {
         PullDownMenu {
             MenuItem {
                 text: qsTr("Новая сессия из галереи")
+                enabled: OnnxRunner.modelsReady   // пока модели грузятся - нельзя
                 onClicked: pageStack.push(galleryPickerComponent)
             }
             MenuItem {
                 text: qsTr("Новая сессия из файлов")
+                enabled: OnnxRunner.modelsReady
                 onClicked: pageStack.push(filePickerComponent)
             }
         }
@@ -41,7 +43,8 @@ Page {
             id: sessionItem
             contentHeight: Theme.itemSizeLarge   // повыше, чтобы влезла миниатюра
 
-            // тап по строке — открыть эту сессию в редакторе
+            // Только когда модели загружены разрешаем переходить к редактору
+            enabled: OnnxRunner.modelsReady
             onClicked: pageStack.push(Qt.resolvedUrl("EditorPage.qml"),
                                       { sessionName: modelData })
 
@@ -82,6 +85,45 @@ Page {
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
+        }
+    }
+
+    // выезжающая сверху панель "загружаем модели" видна, пока OnnxRunner занят. Предзагружаем модели сразу.
+    DockedPanel {
+        id: modelsPanel
+        dock: Dock.Top
+        width: parent.width
+        height: Theme.itemSizeLarge
+        open: !OnnxRunner.modelsReady
+
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.highlightDimmerColor
+            opacity: 0.95
+        }
+
+        BusyIndicator {
+            id: modelsSpinner
+            size: BusyIndicatorSize.Medium
+            running: modelsPanel.open
+            anchors {
+                left: parent.left
+                leftMargin: Theme.horizontalPageMargin
+                verticalCenter: parent.verticalCenter
+            }
+        }
+
+        Label {
+            anchors {
+                left: modelsSpinner.right
+                leftMargin: Theme.paddingMedium
+                right: parent.right
+                rightMargin: Theme.horizontalPageMargin
+                verticalCenter: parent.verticalCenter
+            }
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+            text: qsTr("Загружаем нейросети, секундочку...")
         }
     }
 

@@ -1,0 +1,11 @@
+# Файлы, попадающие в RPM-пакет, обязаны иметь Unix-переносы строк (LF):
+# валидатор пакетов Аврора отклоняет .desktop с CRLF (BadPackageContent)
+*.desktop text eol=lf
+*.spec text eol=lf
+*.changes.in text eol=lf
+*.changes.run.in text eol=lf
+*.qml text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+CMakeLists.txt text eol=lf
+conanfile.py text eol=lf

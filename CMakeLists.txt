@@ -29,6 +29,8 @@ add_executable(${PROJECT_NAME}
     src/sessionmanager.cpp
     src/sessionmanager.h
     src/previewimageprovider.h
+    src/onnxrunner.cpp
+    src/onnxrunner.h
 )
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE

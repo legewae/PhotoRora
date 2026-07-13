@@ -1,5 +1,7 @@
 %define __provides_exclude_from ^%{_datadir}/%{name}/lib/.*$
-%define __requires_exclude ^libonnxruntime.*$
+# Все библиотеки, которые мы привозим с собой в share/<имя>/lib (см. conan-deploy-libraries),
+# исключаем из автоматических Requires — иначе валидатор пакета их забракует
+%define __requires_exclude ^(libonnxruntime.*|libonnx.*|libprotobuf.*|libabsl.*|libXNNPACK.*|libcpuinfo.*|libpthreadpool.*|libflatbuffers.*|libre2.*|libnsync.*|libdate-tz.*|libcrypto.*|libssl.*|libcurl.*|libz\.so.*...|libcurl.*|libz\.so.*|libatomic\.so.*)$
 
 Name:       ru.omgtu.PhotoRora
 Summary:    Photo editor with AI offline
@@ -32,6 +34,10 @@ PhotoRora — offline photo editor with AI background removal and filters.
 CONAN_LIB_DIR="%{_builddir}/conan-libs/"
 %{set_build_flags}
 rm -f "$CONAN_LIB_DIR/conanrun.sh"
+# pthreadpool/cci.20231129 собран вручную в кэш движка (обход бага трансляции
+# путей mb2 при сборке conan-пакетов из исходников на Windows-хосте):
+#   sfdk engine exec -- sb2 -t <target> bash -lc "cd <проект> && \
+#       conan-with-aurora-profile install . --output-folder=/tmp/x --build='pthreadpool/*'"
 conan-install-if-modified --source-folder="%{_sourcedir}/.." \
     --output-folder="$CONAN_LIB_DIR" -vwarning
 PKG_CONFIG_PATH="$CONAN_LIB_DIR":$PKG_CONFIG_PATH
