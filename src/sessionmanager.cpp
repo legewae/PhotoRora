@@ -110,6 +110,31 @@ void SessionManager::resetToOriginal(const QString &name)
     setCurrentVersion(name, 0);   // просто перевести указатель на оригинал, файлы целы
 }
 
+QString SessionManager::exportToGallery(const QString &name) const
+{
+    const QString src = sessionImagePath(name);
+    if (!QFileInfo::exists(src)) {
+        qWarning() << "Экспорт: нет файла" << src;
+        return QString();
+    }
+
+    // стандартная папка изображений пользователя — её индексирует галерея
+    const QString picturesDir =
+        QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+    QDir().mkpath(picturesDir);
+
+    // уникальное имя, чтобы повторный экспорт не перезаписал прошлый
+    const QString dst = picturesDir + "/PhotoRora_"
+        + QString::number(QDateTime::currentMSecsSinceEpoch()) + ".jpg";
+
+    if (!QFile::copy(src, dst)) {
+        qWarning() << "Экспорт: не удалось скопировать в" << dst;
+        return QString();
+    }
+    qDebug() << "Экспортировано в галерею:" << dst;
+    return dst;
+}
+
 void SessionManager::deleteSession(const QString &name)
 {
     // защита: пустое имя дало бы путь на сам корень — снесли бы все сессии

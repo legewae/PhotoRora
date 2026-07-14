@@ -1,4 +1,5 @@
 #include "imagecontroller.h"
+#include "onnxrunner.h"
 #include <QFileInfo>
 #include <QElapsedTimer>
 #include <QMutexLocker>
@@ -42,8 +43,77 @@ void ImageController::enhanceAsync(const QString &inputPath,
 {
     // упаковываем вызов в лямбду и отдаём обёртке
     runInBackground([this, inputPath, outputPath, strength]() {
-        QThread::sleep(3); // ТЕСТ: Убрать, когда будут реальные инструменты;
         return enhance(inputPath, outputPath, strength);
+    });
+}
+
+// ===== общий каркас ИИ-инструмента =====
+// Одна схема на всех: загрузить -> инференс (замеры внутри OnnxRunner) -> сохранить.
+// Отмена проверяется до и после инференса: прервать саму модель на середине нельзя.
+bool ImageController::runAiTool(const QString &inputPath, const QString &outputPath,
+                                const std::function<QImage(const QImage &)> &infer,
+                                const char *name)
+{
+    QElapsedTimer timer;
+    timer.start();
+
+    QImage img;
+    if (!img.load(inputPath)) {
+        emit errorOccurred(QString(name) + ": не удалось загрузить " + inputPath);
+        return false;
+    }
+
+    if (m_cancelRequested.load()) {
+        qDebug() << name << ": отменено до инференса";
+        return false;
+    }
+
+    QImage out = infer(img);   // сюда подставляется конкретный враппер OnnxRunner
+
+    if (out.isNull()) {
+        emit errorOccurred(QString(name) + ": модель не отработала (не загружена или ошибка)");
+        return false;
+    }
+    if (m_cancelRequested.load()) {
+        qDebug() << name << ": отменено после инференса, результат не сохраняем";
+        return false;
+    }
+
+    if (!out.save(outputPath)) {
+        emit errorOccurred(QString(name) + ": не удалось сохранить " + outputPath);
+        return false;
+    }
+
+    qDebug() << name << ": весь инструмент занял" << timer.elapsed() << "мс";
+    return true;
+}
+
+void ImageController::backgroundAsync(const QString &inputPath, const QString &outputPath,
+                                      const QString &mode)
+{
+    runInBackground([this, inputPath, outputPath, mode]() {
+        return runAiTool(inputPath, outputPath, [this, mode](const QImage &img) {
+            return m_onnx ? m_onnx->removeBackground(img, mode) : QImage();
+        }, "background");
+    });
+}
+
+void ImageController::styleAsync(const QString &inputPath, const QString &outputPath,
+                                 const QString &styleId)
+{
+    runInBackground([this, inputPath, outputPath, styleId]() {
+        return runAiTool(inputPath, outputPath, [this, styleId](const QImage &img) {
+            return m_onnx ? m_onnx->stylize(styleId, img) : QImage();
+        }, "style");
+    });
+}
+
+void ImageController::lowLightAsync(const QString &inputPath, const QString &outputPath)
+{
+    runInBackground([this, inputPath, outputPath]() {
+        return runAiTool(inputPath, outputPath, [this](const QImage &img) {
+            return m_onnx ? m_onnx->enhanceLowLight(img) : QImage();
+        }, "enhance_dce");
     });
 }
 
@@ -75,26 +145,68 @@ void ImageController::loadImage(const QString &filePath)
     emit imageLoadedSuccessfully();
 }
 
+// Автокоррекция яркости/контраста/баланса (требование ТЗ):
+//  - авто-контраст: гистограмма яркости, отбрасываем по 1% крайних, растягиваем на 0..255;
+//  - баланс белого "серый мир": средние R,G,B должны совпасть — выравниваем каналы;
+//  - strength (0..1) смешивает оригинал с исправленной картинкой.
 QImage ImageController::applyEnhance(const QImage &src, double strength) const
 {
-    // работаем в простом формате с гарантированными R,G,B
     QImage out = src.convertToFormat(QImage::Format_RGB32);
+    const int w = out.width(), h = out.height();
+    if (w == 0 || h == 0)
+        return out;
 
-    // сила 0..1 управляет и контрастом, и яркостью
-    const double contrast = 1.0 + 0.6 * strength;   // 0% -> без изменений, 100% -> x1.6
-    const int brightness = int(30 * strength);      // 0% -> 0, 100% -> +30
-
-    for (int y = 0; y < out.height(); ++y) {
-        // Каждую строку проверяем, не отменяют ли операцию
+    // --- проход 1: анализ. Гистограмма яркости + средние каналов ---
+    int hist[256] = { 0 };
+    quint64 sumR = 0, sumG = 0, sumB = 0;
+    for (int y = 0; y < h; ++y) {
         if (m_cancelRequested.load())
-            return QImage();   // бросаем работу, возвращаем пустышку
-        QRgb *line = reinterpret_cast<QRgb *>(out.scanLine(y));   // строка пикселей
-        for (int x = 0; x < out.width(); ++x) {
-            // формула контраста относительно середины (128) + яркость, с зажимом в [0..255]
-            int r = qBound(0, int((qRed(line[x])   - 128) * contrast + 128 + brightness), 255);
-            int g = qBound(0, int((qGreen(line[x]) - 128) * contrast + 128 + brightness), 255);
-            int b = qBound(0, int((qBlue(line[x])  - 128) * contrast + 128 + brightness), 255);
-            line[x] = qRgb(r, g, b);
+            return QImage();
+        const QRgb *line = reinterpret_cast<const QRgb *>(out.constScanLine(y));
+        for (int x = 0; x < w; ++x) {
+            ++hist[qGray(line[x])];
+            sumR += qRed(line[x]);
+            sumG += qGreen(line[x]);
+            sumB += qBlue(line[x]);
+        }
+    }
+    const quint64 total = quint64(w) * quint64(h);
+
+    // границы яркости, отбросив по 1% самых тёмных и самых светлых пикселей
+    const quint64 clip = total / 100;
+    int lo = 0, hi = 255;
+    quint64 acc = 0;
+    for (int v = 0; v < 256; ++v) { acc += hist[v]; if (acc > clip) { lo = v; break; } }
+    acc = 0;
+    for (int v = 255; v >= 0; --v) { acc += hist[v]; if (acc > clip) { hi = v; break; } }
+    const double scale = (hi > lo) ? 255.0 / (hi - lo) : 1.0;
+
+    // "серый мир": в среднем по снимку цвета должны быть нейтральны.
+    // Усиление каналов зажимаем, чтобы не перекрасить и без того цветные сцены
+    const double avgR = double(sumR) / total;
+    const double avgG = double(sumG) / total;
+    const double avgB = double(sumB) / total;
+    const double avgGray = (avgR + avgG + avgB) / 3.0;
+    const double gainR = qBound(0.7, avgGray / qMax(1.0, avgR), 1.4);
+    const double gainG = qBound(0.7, avgGray / qMax(1.0, avgG), 1.4);
+    const double gainB = qBound(0.7, avgGray / qMax(1.0, avgB), 1.4);
+
+    // --- проход 2: применение + смешивание с оригиналом по силе ---
+    const double s = qBound(0.0, strength, 1.0);
+    for (int y = 0; y < h; ++y) {
+        if (m_cancelRequested.load())
+            return QImage();
+        QRgb *line = reinterpret_cast<QRgb *>(out.scanLine(y));
+        for (int x = 0; x < w; ++x) {
+            const int r0 = qRed(line[x]), g0 = qGreen(line[x]), b0 = qBlue(line[x]);
+            // исправленное значение: растяжка контраста + баланс белого
+            const double rc = (r0 - lo) * scale * gainR;
+            const double gc = (g0 - lo) * scale * gainG;
+            const double bc = (b0 - lo) * scale * gainB;
+            // итог = оригинал*(1-сила) + исправленное*сила
+            line[x] = qRgb(qBound(0, int(r0 * (1.0 - s) + rc * s + 0.5), 255),
+                           qBound(0, int(g0 * (1.0 - s) + gc * s + 0.5), 255),
+                           qBound(0, int(b0 * (1.0 - s) + bc * s + 0.5), 255));
         }
     }
     return out;

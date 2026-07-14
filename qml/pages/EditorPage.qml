@@ -33,6 +33,16 @@ Page{
         return tool === "enhance" || tool === "grayscale"
     }
 
+    // ИИ-инструменты доступны только после предзагрузки своей модели.
+    // OnnxRunner.modelsReady в выражении не случайно: привязка пересчитается,
+    // когда предзагрузка закончится, и плитки "оживут" сами
+    function toolAvailable(tool) {
+        if (tool === "background" || tool === "style_candy"
+                || tool === "style_mosaic" || tool === "enhance_dce")
+            return OnnxRunner.modelsReady && OnnxRunner.hasModel(tool)
+        return true
+    }
+
     // начать/перезапустить живое превью от текущей версии
     function startPreview() {
         ImageController.beginPreview(imagePath)
@@ -48,13 +58,22 @@ Page{
 
     // дирижёр: запустить инструмент в фоне и НЕ ждать (ответ придёт сигналом)
     function applyInstantTool() {
+        if (currentTool === "") return
+        pendingOutPath = SessionManager.prepareNextVersion(sessionName)  // отрезает "будущее", даёт путь
+
         if (currentTool === "enhance") {
-            pendingOutPath = SessionManager.prepareNextVersion(sessionName)  // отрезает "будущее", даёт путь
             ImageController.enhanceAsync(imagePath, pendingOutPath, strengthSlider.value)
-        } else
-        if (currentTool === "grayscale") {
-            pendingOutPath = SessionManager.prepareNextVersion(sessionName)
+        } else if (currentTool === "grayscale") {
             ImageController.grayscaleAsync(imagePath, pendingOutPath)
+        } else if (currentTool === "background") {
+            // индекс комбобокса -> строка режима для C++
+            var modes = ["white", "black", "blur"]
+            ImageController.backgroundAsync(imagePath, pendingOutPath,
+                                            modes[bgModeCombo.currentIndex])
+        } else if (currentTool === "style_candy" || currentTool === "style_mosaic") {
+            ImageController.styleAsync(imagePath, pendingOutPath, currentTool)
+        } else if (currentTool === "enhance_dce") {
+            ImageController.lowLightAsync(imagePath, pendingOutPath)
         }
     }
 
@@ -138,7 +157,7 @@ Page{
                     : (imagePath !== "" ? "file://" + imagePath : "")
         }
 
-        // сила улучшения; виден только в режиме "Улучшение"
+        // сила автокоррекции; виден только в режиме "Улучшение"
         Slider {
             id: strengthSlider
             visible: currentTool === "enhance"
@@ -146,15 +165,29 @@ Page{
             minimumValue: 0
             maximumValue: 1
             value: 0.5
-            label: qsTr("Сила улучшения")
+            label: qsTr("Сила автокоррекции")
             valueText: Math.round(value * 100) + "%"
             onValueChanged: previewDebounce.restart()
+        }
+
+        // выбор, чем заменить фон; виден только в режиме "Фон"
+        ComboBox {
+            id: bgModeCombo
+            visible: currentTool === "background"
+            width: parent.width
+            label: qsTr("Новый фон")
+            menu: ContextMenu {
+                MenuItem { text: qsTr("Белый") }
+                MenuItem { text: qsTr("Чёрный") }
+                MenuItem { text: qsTr("Размытие") }
+            }
         }
 
         Button {
             text: qsTr("Применить")
             visible: currentTool !== ""
-            enabled: !ImageController.busy   // нельзя запустить вторую операцию поверх
+            // не занято фоновой операцией И модель инструмента готова
+            enabled: !ImageController.busy && editorPage.toolAvailable(currentTool)
             anchors.horizontalCenter: parent.horizontalCenter
             onClicked: editorPage.applyInstantTool()
         }
@@ -196,6 +229,39 @@ Page{
                 onClicked: editorPage.resetToOriginal()
             }
         }
+
+        // экспорт текущей версии в галерею (полное разрешение)
+        Button {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("Сохранить в галерею")
+            enabled: !ImageController.busy
+            onClicked: {
+                var path = SessionManager.exportToGallery(sessionName)
+                exportNotice.show(path !== "" ? qsTr("Сохранено в галерею")
+                                              : qsTr("Не удалось сохранить"))
+            }
+        }
+
+        // короткое уведомление под кнопкой; само гаснет
+        Label {
+            id: exportNotice
+            anchors.horizontalCenter: parent.horizontalCenter
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.highlightColor
+            opacity: 0
+
+            function show(msg) {
+                text = msg
+                opacity = 1
+                exportNoticeTimer.restart()
+            }
+            Behavior on opacity { FadeAnimation {} }
+            Timer {
+                id: exportNoticeTimer
+                interval: 2500
+                onTriggered: exportNotice.opacity = 0
+            }
+        }
     }
 
     SilicaListView {
@@ -206,12 +272,13 @@ Page{
         anchors.bottom: parent.bottom
         height: Theme.itemSizeLarge
 
-        // Заполним базовыми инструментами для теста
         model: ListModel {
                 ListElement { toolId: "enhance"; title: "Улучшение"; type: "instant" }
-                ListElement { toolId: "background"; title: "Фон"; type: "instant" }
-                ListElement { toolId: "brush"; title: "Кисть"; type: "interactive" }
+                ListElement { toolId: "enhance_dce"; title: "Автоконтраст"; type: "instant" }
                 ListElement { toolId: "grayscale"; title: "Ч/Б"; type: "instant"}
+                ListElement { toolId: "background"; title: "Фон"; type: "instant" }
+                ListElement { toolId: "style_candy"; title: "Стиль: Candy"; type: "instant" }
+                ListElement { toolId: "style_mosaic"; title: "Стиль: Mosaic"; type: "instant" }
             }
 
         delegate: BackgroundItem {
@@ -219,6 +286,9 @@ Page{
             width: Theme.itemSizeExtraLarge          // шире — чтобы подпись влезала
             height: toolStrip.height
             highlighted: currentTool === toolId      // фон подсветки у выбранного
+            // ИИ-плитки серые и некликабельные, пока их модель не загрузилась
+            enabled: editorPage.toolAvailable(toolId)
+            opacity: enabled ? 1.0 : Theme.opacityLow
 
             Column {
                 anchors.centerIn: parent

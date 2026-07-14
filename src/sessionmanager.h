@@ -26,6 +26,8 @@ public:
     Q_INVOKABLE void undo(const QString &name);                        // указатель на шаг назад (файлы целы)
     Q_INVOKABLE void redo(const QString &name);                        // указатель на шаг вперёд
     Q_INVOKABLE void resetToOriginal(const QString &name);             // указатель на оригинал (файлы целы)
+    // скопировать текущую версию в галерею (папка Pictures); вернуть путь или "" при ошибке
+    Q_INVOKABLE QString exportToGallery(const QString &name) const;
     QStringList sessions() const;   // геттер свойства sessions
 
 signals:

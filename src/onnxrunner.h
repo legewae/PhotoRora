@@ -5,6 +5,9 @@
 #include <QString>
 #include <QMap>
 #include <QFutureWatcher>
+#include <QImage>
+#include <QColor>
+#include <QMutex>
 #include <memory>
 
 #ifdef HAVE_ONNXRUNTIME
@@ -30,6 +33,13 @@ public:
     // доступна ли конкретная модель (файл мог отсутствовать или не загрузиться)
     Q_INVOKABLE bool hasModel(const QString &modelId) const;
 
+    // --- инференс-врапперы: QImage -> QImage, пустой результат = ошибка/нет модели ---
+    // Все выполняются синхронно и ДОЛГО — звать только из фонового потока!
+    // mode: "white" | "black" | "blur" — чем заменить фон
+    QImage removeBackground(const QImage &src, const QString &mode);      // u2netp: сегментация
+    QImage stylize(const QString &styleModelId, const QImage &src);       // candy/mosaic
+    QImage enhanceLowLight(const QImage &src);                            // zero-dce: осветление
+
 signals:
     void modelsReadyChanged();
     void modelLoadFailed(const QString &modelId, const QString &message);
@@ -42,10 +52,14 @@ private:
     QFutureWatcher<void> m_loadWatcher;
 
 #ifdef HAVE_ONNXRUNTIME
+    // потокобезопасно достать сессию (карта пишется потоком загрузки, читается рабочим)
+    std::shared_ptr<Ort::Session> sessionFor(const QString &modelId) const;
+
     std::unique_ptr<Ort::Env> m_env;                       // окружение — одно на приложение
     std::unique_ptr<Ort::SessionOptions> m_sessionOptions; // общие настройки сессий
     QMap<QString, std::shared_ptr<Ort::Session>> m_sessions;  // modelId -> загруженная модель
 #endif
+    mutable QMutex m_sessionsMutex;   // охраняет m_sessions между потоками
 };
 
 #endif // ONNXRUNNER_H

@@ -13,13 +13,18 @@ int main(int argc, char *argv[])
     application->setOrganizationName(QStringLiteral("ru.omgtu"));
     application->setApplicationName(QStringLiteral("PhotoRora"));
 
-    // Создаем экземпляры классов
+    // Создаем экземпляры классов.
+    // ВАЖЕН ПОРЯДОК: onnxRunner объявлен ПЕРВЫМ -> разрушится ПОСЛЕДНИМ.
+    // Иначе рабочий поток imageController мог бы обратиться к уже мёртвым моделям.
+    OnnxRunner onnxRunner;
     ImageController imageController;
     SessionManager sessionManager;
-    OnnxRunner onnxRunner;
 
     // модели лежат в /usr/share/<имя>/models (мы их туда деплоим через CMake install)
     onnxRunner.setModelsDir(Aurora::Application::pathTo(QStringLiteral("models")).toLocalFile());
+
+    // контроллер запускает инструменты — ему нужны загруженные модели
+    imageController.setOnnxRunner(&onnxRunner);
 
     // Регистрируем в контексте Qt
     view->rootContext()->setContextProperty("ImageController", &imageController);
