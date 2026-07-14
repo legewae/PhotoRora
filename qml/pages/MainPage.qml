@@ -50,6 +50,10 @@ Page {
 
         PullDownMenu {
             MenuItem {
+                text: qsTr("О приложении")
+                onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
+            }
+            MenuItem {
                 text: qsTr("Новая сессия из галереи")
                 enabled: OnnxRunner.modelsReady   // пока модели грузятся - нельзя
                 onClicked: pageStack.push(galleryPickerComponent)

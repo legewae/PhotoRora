@@ -50,8 +50,15 @@ Page{
         ImageController.updatePreview(currentTool, strengthSlider.value)
     }
 
-    // выбрали инструмент с превью или сменилась текущая версия, превью строим заново
-    onCurrentToolChanged: if (toolHasPreview(currentTool)) startPreview()
+    // текст с замерами последней операции (для non-AI — общее время, для ИИ — 3 этапа)
+    property string lastReport: ""
+
+    // сменился инструмент: прячем старый отчёт и, если есть превью, строим его
+    onCurrentToolChanged: {
+        lastReport = ""
+        if (toolHasPreview(currentTool))
+            startPreview()
+    }
     onImagePathChanged: if (toolHasPreview(currentTool)) startPreview()
 
     // куда пишется версия, которую сейчас считает фоновый поток
@@ -114,6 +121,8 @@ Page{
                 strengthSlider.value = 0   // слайдер в ноль, смотрим результат "как есть"
             }
         }
+        // замеры времени последней операции -> показываем строкой
+        onOperationReport: editorPage.lastReport = report
     }
 
     // дебаунс: пересчитываем превью не на каждый пиксель движения слайдера,
@@ -225,6 +234,18 @@ Page{
                 visible: currentTool !== ""
                 enabled: !ImageController.busy && editorPage.toolAvailable(currentTool)
                 onClicked: editorPage.applyInstantTool()
+            }
+
+            // замеры времени последней операции
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                visible: editorPage.lastReport !== ""
+                text: editorPage.lastReport
             }
         }
 

@@ -56,6 +56,7 @@ signals:
     void previewChanged();   // превью пересчитано — QML может перерисовать
     void busyChanged();
     void operationFinished(bool success);
+    void operationReport(const QString &report);   // текст с замерами времени для UI
 
 private:
     QImage applyEnhance(const QImage &src, double strength) const;
@@ -67,6 +68,7 @@ private:
                    const std::function<QImage(const QImage &)> &infer, const char *name);
 
     OnnxRunner *m_onnx = nullptr;   // не владеем (живёт в main)
+    QString m_lastReport;           // замеры последней операции (пишет поток, читает финал)
 
     QFutureWatcher<bool> m_watcher;   // наблюдатель за фоновой работой
     bool m_busy = false;

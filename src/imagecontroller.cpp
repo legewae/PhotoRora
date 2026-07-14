@@ -9,10 +9,14 @@ ImageController::ImageController(QObject *parent) : QObject(parent)
 {
     // когда фоновая работа закончится — вернуться в "свободен" и оповестить QML
     connect(&m_watcher, &QFutureWatcher<bool>::finished, this, [this]() {
+        const bool ok = m_watcher.result();   // что вернула job
         m_busy = false;
         m_cancelRequested = false;   // операция кончилась — просьба об отмене исчерпана
         emit busyChanged();
-        emit operationFinished(m_watcher.result());   // result() = что вернула job
+        // отчёт о замерах — только для успешной операции (и если он собран)
+        if (ok && !m_lastReport.isEmpty())
+            emit operationReport(m_lastReport);
+        emit operationFinished(ok);
     });
 }
 
@@ -28,6 +32,7 @@ void ImageController::runInBackground(std::function<bool()> job)
         return;                    // одна операция за раз
     m_busy = true;
     m_cancelRequested = false;     // новая операция - старая просьба об отмене не в счёт
+    m_lastReport.clear();          // замеры прошлой операции больше не актуальны
     emit busyChanged();            // QML: "занят!" -> панель выезжает
     m_watcher.setFuture(QtConcurrent::run(job));   // функцию - в фоновый поток
 }
@@ -84,7 +89,13 @@ bool ImageController::runAiTool(const QString &inputPath, const QString &outputP
         return false;
     }
 
-    qDebug() << name << ": весь инструмент занял" << timer.elapsed() << "мс";
+    const qint64 totalMs = timer.elapsed();
+    // отчёт для UI: всего + три этапа инференса из OnnxRunner
+    if (m_onnx) {
+        m_lastReport = QString("Готово за %1 мс  •  препроц. %2 / инференс %3 / постобр. %4 мс")
+            .arg(totalMs).arg(m_onnx->lastPreMs()).arg(m_onnx->lastInferMs()).arg(m_onnx->lastPostMs());
+    }
+    qDebug() << name << ": весь инструмент занял" << totalMs << "мс";
     return true;
 }
 
@@ -239,8 +250,10 @@ bool ImageController::enhance(const QString &inputPath, const QString &outputPat
     }
 
     // замеры по этапам
+    const qint64 saveMs = timer.elapsed();
+    m_lastReport = QString("Готово за %1 мс").arg(loadMs + processMs + saveMs);
     qDebug() << "enhance: загрузка" << loadMs << "мс, обработка" << processMs
-             << "мс, сохранение" << timer.elapsed() << "мс, сила" << strength;
+             << "мс, сохранение" << saveMs << "мс, сила" << strength;
     return true;
 }
 
@@ -285,8 +298,10 @@ bool ImageController::grayscale(const QString &inputPath, const QString &outputP
     }
 
     // замеры по этапам
+    const qint64 saveMs = timer.elapsed();
+    m_lastReport = QString("Готово за %1 мс").arg(loadMs + processMs + saveMs);
     qDebug() << "grayscale: загрузка" << loadMs << "мс, обработка" << processMs
-             << "мс, сохранение" << timer.elapsed();
+             << "мс, сохранение" << saveMs;
     return true;
 }
 

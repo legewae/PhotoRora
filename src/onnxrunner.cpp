@@ -277,9 +277,10 @@ QImage OnnxRunner::removeBackground(const QImage &src, const QString &mode)
             }
         }
 
-        // замеры по этапам — требование ТЗ
-        qDebug() << "background: препроцессинг" << preMs << "мс, инференс" << inferMs
-                 << "мс, постобработка" << t.elapsed() << "мс";
+        // замеры по этапам — требование ТЗ (в лог и в поля для показа в UI)
+        m_lastPreMs = preMs; m_lastInferMs = inferMs; m_lastPostMs = t.elapsed();
+        qDebug() << "background: препроцессинг" << m_lastPreMs << "мс, инференс" << m_lastInferMs
+                 << "мс, постобработка" << m_lastPostMs << "мс";
         return result;
     } catch (const Ort::Exception &e) {
         qWarning() << "background: ошибка инференса:" << e.what();
@@ -324,8 +325,9 @@ QImage OnnxRunner::stylize(const QString &styleModelId, const QImage &src)
         QImage result = stylized.scaled(src.size(), Qt::IgnoreAspectRatio,
                                         Qt::SmoothTransformation);
 
-        qDebug() << styleModelId << ": препроцессинг" << preMs << "мс, инференс" << inferMs
-                 << "мс, постобработка" << t.elapsed() << "мс";
+        m_lastPreMs = preMs; m_lastInferMs = inferMs; m_lastPostMs = t.elapsed();
+        qDebug() << styleModelId << ": препроцессинг" << m_lastPreMs << "мс, инференс" << m_lastInferMs
+                 << "мс, постобработка" << m_lastPostMs << "мс";
         return result;
     } catch (const Ort::Exception &e) {
         qWarning() << styleModelId << ": ошибка инференса:" << e.what();
@@ -370,8 +372,9 @@ QImage OnnxRunner::enhanceLowLight(const QImage &src)
         QImage result = enhanced.scaled(src.size(), Qt::IgnoreAspectRatio,
                                         Qt::SmoothTransformation);
 
-        qDebug() << "enhance_dce: препроцессинг" << preMs << "мс, инференс" << inferMs
-                 << "мс, постобработка" << t.elapsed() << "мс";
+        m_lastPreMs = preMs; m_lastInferMs = inferMs; m_lastPostMs = t.elapsed();
+        qDebug() << "enhance_dce: препроцессинг" << m_lastPreMs << "мс, инференс" << m_lastInferMs
+                 << "мс, постобработка" << m_lastPostMs << "мс";
         return result;
     } catch (const Ort::Exception &e) {
         qWarning() << "enhance_dce: ошибка инференса:" << e.what();

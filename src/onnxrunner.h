@@ -40,6 +40,12 @@ public:
     QImage stylize(const QString &styleModelId, const QImage &src);       // candy/mosaic
     QImage enhanceLowLight(const QImage &src);                            // zero-dce: осветление
 
+    // замеры ПОСЛЕДНЕГО инференса (мс). Пишутся рабочим потоком, им же и читаются —
+    // операции не пересекаются (одна за раз), поэтому без мьютекса.
+    qint64 lastPreMs() const { return m_lastPreMs; }
+    qint64 lastInferMs() const { return m_lastInferMs; }
+    qint64 lastPostMs() const { return m_lastPostMs; }
+
 signals:
     void modelsReadyChanged();
     void modelLoadFailed(const QString &modelId, const QString &message);
@@ -50,6 +56,8 @@ private:
     QString m_modelsDir;
     bool m_modelsReady = false;
     QFutureWatcher<void> m_loadWatcher;
+
+    qint64 m_lastPreMs = 0, m_lastInferMs = 0, m_lastPostMs = 0;   // этапы последнего инференса
 
 #ifdef HAVE_ONNXRUNTIME
     // потокобезопасно достать сессию (карта пишется потоком загрузки, читается рабочим)
