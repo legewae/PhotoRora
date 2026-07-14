@@ -281,6 +281,12 @@ Page{
         }
     }
 
+    // подложка-"полка" под лентой инструментов, чтобы она читалась как панель
+    Rectangle {
+        anchors.fill: toolStrip
+        color: Theme.rgba(Theme.highlightDimmerColor, 0.4)
+    }
+
     SilicaListView {
         id: toolStrip
         orientation: ListView.Horizontal
@@ -288,47 +294,81 @@ Page{
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: Theme.itemSizeLarge
+        clip: true   // плитки не вылезают за края при прокрутке
 
         model: ListModel {
-                ListElement { toolId: "enhance"; title: "Улучшение"; type: "instant" }
-                ListElement { toolId: "enhance_dce"; title: "Автоконтраст"; type: "instant" }
-                ListElement { toolId: "grayscale"; title: "Ч/Б"; type: "instant"}
-                ListElement { toolId: "background"; title: "Фон"; type: "instant" }
-                ListElement { toolId: "style_candy"; title: "Стиль: Candy"; type: "instant" }
-                ListElement { toolId: "style_mosaic"; title: "Стиль: Mosaic"; type: "instant" }
+                ListElement { toolId: "enhance"; title: "Улучшение"; type: "instant";
+                              icon: "image://theme/icon-m-levels" }
+                ListElement { toolId: "enhance_dce"; title: "Автоконтраст"; type: "instant";
+                              icon: "image://theme/icon-m-day" }
+                ListElement { toolId: "grayscale"; title: "Ч/Б"; type: "instant";
+                              icon: "image://theme/icon-m-night" }
+                ListElement { toolId: "background"; title: "Фон"; type: "instant";
+                              icon: "image://theme/icon-m-image" }
+                ListElement { toolId: "style_candy"; title: "Стиль: Candy"; type: "instant";
+                              icon: "image://theme/icon-m-ambience" }
+                ListElement { toolId: "style_mosaic"; title: "Стиль: Mosaic"; type: "instant";
+                              icon: "image://theme/icon-m-ambience" }
             }
 
         delegate: BackgroundItem {
             id: toolDelegate
-            width: Theme.itemSizeExtraLarge          // шире — чтобы подпись влезала
+            // ширина подстраивается под подпись — длинные названия не режутся
+            width: Math.max(Theme.itemSizeExtraLarge,
+                            toolLabel.implicitWidth + 2 * Theme.paddingLarge)
             height: toolStrip.height
-            highlighted: currentTool === toolId      // фон подсветки у выбранного
-            // ИИ-плитки серые и некликабельные, пока их модель не загрузилась
+
+            property bool selected: currentTool === toolId
+
+            // ИИ-плитки некликабельны, пока их модель не загрузилась
             enabled: editorPage.toolAvailable(toolId)
             opacity: enabled ? 1.0 : Theme.opacityLow
+            onClicked: currentTool = toolId
 
             Column {
                 anchors.centerIn: parent
-                width: parent.width
                 spacing: Theme.paddingSmall
 
-                Image {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    source: icon                      // путь к иконке из модели
+                // слот иконки: пока модель грузится — спиннер вместо неё
+                Item {
                     width: Theme.iconSizeMedium
                     height: Theme.iconSizeMedium
-                }
-                Label {
-                    width: parent.width - 2 * Theme.paddingSmall
                     anchors.horizontalCenter: parent.horizontalCenter
-                    horizontalAlignment: Text.AlignHCenter
+
+                    Image {
+                        anchors.fill: parent
+                        visible: !loadingSpinner.visible
+                        // "?цвет" — штатная перекраска иконок темы под состояние
+                        source: icon + "?" + (toolDelegate.selected ? Theme.highlightColor
+                                                                    : Theme.primaryColor)
+                    }
+                    BusyIndicator {
+                        id: loadingSpinner
+                        anchors.centerIn: parent
+                        size: BusyIndicatorSize.Small
+                        // крутится только на этапе предзагрузки; если модель совсем
+                        // не загрузилась — плитка просто остаётся приглушённой
+                        visible: !OnnxRunner.modelsReady && !editorPage.toolAvailable(toolId)
+                        running: visible
+                    }
+                }
+
+                Label {
+                    id: toolLabel
+                    anchors.horizontalCenter: parent.horizontalCenter
                     text: title
-                    font.pixelSize: Theme.fontSizeExtraSmall     // мелкий шрифт подписи
-                    truncationMode: TruncationMode.Fade          // длинное - плавно затухает, а не режется
-                    color: highlighted ? Theme.highlightColor : Theme.primaryColor
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: toolDelegate.selected ? Theme.highlightColor : Theme.primaryColor
                 }
             }
-            onClicked: currentTool = toolId
+
+            // тонкое подчёркивание выбранного вместо тяжёлой заливки
+            Rectangle {
+                anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+                height: Math.max(2, Math.round(2 * Theme.pixelRatio))
+                color: Theme.highlightColor
+                visible: toolDelegate.selected
+            }
         }
     }
 
