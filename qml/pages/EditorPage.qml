@@ -7,8 +7,9 @@ Page{
 
     property string currentTool : ""
 
-    // Не будем разрешать возвращаться обратно из страницы сессии свайпом
-    backNavigation: false
+    // Всё состояние живёт на диске (версии сохраняются сразу), поэтому свайп назад
+    // безопасен — кроме момента, когда поток пишет новую версию.
+    backNavigation: !ImageController.busy
 
     property string sessionName: ""
     // путь к текущей версии; пересчитывается вручную через refreshImage()
@@ -123,144 +124,160 @@ Page{
         onTriggered: ImageController.updatePreview(currentTool, strengthSlider.value)
     }
 
-    Column {
-        width: parent.width
-        spacing: Theme.paddingLarge
+    SilicaFlickable {
+        id: mainFlick
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            bottom: toolStrip.top
+        }
+        contentHeight: height   // не прокручиваем, но нужен для PullDownMenu
 
-        PageHeader {
-            title: qsTr("Редактор")
-
-            Button {
-                id: returnBackButton
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-
-                width: parent.width/2.5
-                text: qsTr("Выйти");
-                enabled: !ImageController.busy   // не уходить, пока поток пишет версию
-
+        // экспорт потянуть вниз
+        PullDownMenu {
+            MenuItem {
+                text: qsTr("Сохранить в галерею")
+                enabled: !ImageController.busy
                 onClicked: {
-                    // Базовая фича, в будущем надо сделать сохранение и выйти, пока тест
-                    pageStack.pop()
+                    var path = SessionManager.exportToGallery(sessionName)
+                    exportNotice.show(path !== "" ? qsTr("Сохранено в галерею")
+                                                  : qsTr("Не удалось сохранить"))
                 }
             }
         }
 
-        Image {
-            width: parent.width
-            height: width
-            fillMode: Image.PreserveAspectFit
-            // у инструмента есть превью - показываем его из памяти,
-            // иначе файл текущей версии
-            source: toolHasPreview(currentTool) && editorPage.previewTick > 0
-                    ? "image://preview/p" + editorPage.previewTick
-                    : (imagePath !== "" ? "file://" + imagePath : "")
+        PageHeader {
+            id: header
+            title: qsTr("Редактор")
         }
 
-        // сила автокоррекции; виден только в режиме "Улучшение"
-        Slider {
-            id: strengthSlider
-            visible: currentTool === "enhance"
-            width: parent.width
-            minimumValue: 0
-            maximumValue: 1
-            value: 0.5
-            label: qsTr("Сила автокоррекции")
-            valueText: Math.round(value * 100) + "%"
-            onValueChanged: previewDebounce.restart()
-        }
-
-        // выбор, чем заменить фон; виден только в режиме "Фон"
-        ComboBox {
-            id: bgModeCombo
-            visible: currentTool === "background"
-            width: parent.width
-            label: qsTr("Новый фон")
-            menu: ContextMenu {
-                MenuItem { text: qsTr("Белый") }
-                MenuItem { text: qsTr("Чёрный") }
-                MenuItem { text: qsTr("Размытие") }
+        // панель управления инструментом - единым блоком, прижата к низу
+        Column {
+            id: controlsPanel
+            anchors {
+                bottom: parent.bottom
+                bottomMargin: Theme.paddingLarge
+                left: parent.left
+                right: parent.right
             }
-        }
-
-        Button {
-            text: qsTr("Применить")
-            visible: currentTool !== ""
-            // не занято фоновой операцией И модель инструмента готова
-            enabled: !ImageController.busy && editorPage.toolAvailable(currentTool)
-            anchors.horizontalCenter: parent.horizontalCenter
-            onClicked: editorPage.applyInstantTool()
-        }
-
-        // индикатор: на какой версии стоим
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.secondaryColor
-            text: qsTr("Версия ") + editorPage.curVer + " / " + editorPage.maxVer
-        }
-
-        Row {
-            id: historyRow
-            anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.paddingMedium
 
-            // делим доступную ширину на троих, иначе кнопки вылезают
-            property real buttonWidth: (editorPage.width - 2 * Theme.horizontalPageMargin
-                                        - 2 * spacing) / 3
+            // сила автокоррекции; только в режиме "Улучшение"
+            Slider {
+                id: strengthSlider
+                visible: currentTool === "enhance"
+                width: parent.width
+                minimumValue: 0
+                maximumValue: 1
+                value: 0.5
+                label: qsTr("Сила автокоррекции")
+                valueText: Math.round(value * 100) + "%"
+                onValueChanged: previewDebounce.restart()
+            }
 
-            Button {
-                width: historyRow.buttonWidth
-                text: qsTr("Отмена")
-                // есть куда назад И история не занята фоновой операцией
-                enabled: !ImageController.busy && editorPage.curVer > 0
-                onClicked: editorPage.undo()
+            // чем заменить фон; только в режиме "Фон"
+            ComboBox {
+                id: bgModeCombo
+                visible: currentTool === "background"
+                width: parent.width
+                label: qsTr("Новый фон")
+                menu: ContextMenu {
+                    MenuItem { text: qsTr("Белый") }
+                    MenuItem { text: qsTr("Чёрный") }
+                    MenuItem { text: qsTr("Размытие") }
+                }
             }
-            Button {
-                width: historyRow.buttonWidth
-                text: qsTr("Вперёд")
-                enabled: !ImageController.busy && editorPage.curVer < editorPage.maxVer
-                onClicked: editorPage.redo()
+
+            // история (иконки) — своя строка, по центру
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Theme.paddingSmall
+
+                IconButton {
+                    icon.source: "image://theme/icon-m-back"
+                    enabled: !ImageController.busy && editorPage.curVer > 0
+                    onClicked: editorPage.undo()
+                }
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: editorPage.curVer + "/" + editorPage.maxVer
+                    color: Theme.secondaryColor
+                    font.pixelSize: Theme.fontSizeSmall
+                }
+                IconButton {
+                    icon.source: "image://theme/icon-m-forward"
+                    enabled: !ImageController.busy && editorPage.curVer < editorPage.maxVer
+                    onClicked: editorPage.redo()
+                }
+                IconButton {
+                    icon.source: "image://theme/icon-m-refresh"
+                    enabled: !ImageController.busy && editorPage.curVer > 0
+                    onClicked: editorPage.resetToOriginal()
+                }
             }
+
+            // "Применить" — под историей, своя строка. Так у обеих всегда есть
+            // весь горизонт экрана, и им физически некуда пересекаться
             Button {
-                width: historyRow.buttonWidth
-                text: qsTr("Сброс")
-                enabled: !ImageController.busy && editorPage.curVer > 0
-                onClicked: editorPage.resetToOriginal()
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Применить")
+                visible: currentTool !== ""
+                enabled: !ImageController.busy && editorPage.toolAvailable(currentTool)
+                onClicked: editorPage.applyInstantTool()
             }
         }
 
-        // экспорт текущей версии в галерею (полное разрешение)
-        Button {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("Сохранить в галерею")
-            enabled: !ImageController.busy
-            onClicked: {
-                var path = SessionManager.exportToGallery(sessionName)
-                exportNotice.show(path !== "" ? qsTr("Сохранено в галерею")
-                                              : qsTr("Не удалось сохранить"))
+        // фото-герой: занимает всё между шапкой и панелью, на тёмной подложке
+        Item {
+            id: canvas
+            anchors {
+                top: header.bottom
+                bottom: controlsPanel.top
+                left: parent.left
+                right: parent.right
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.rgba(Theme.highlightDimmerColor, 0.3)
+            }
+
+            Image {
+                anchors.fill: parent
+                anchors.margins: Theme.paddingLarge
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                // есть превью — показываем из памяти, иначе файл текущей версии
+                source: toolHasPreview(currentTool) && editorPage.previewTick > 0
+                        ? "image://preview/p" + editorPage.previewTick
+                        : (imagePath !== "" ? "file://" + imagePath : "")
             }
         }
+    }
 
-        // короткое уведомление под кнопкой; само гаснет
-        Label {
-            id: exportNotice
-            anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.highlightColor
-            opacity: 0
+    // плавающее уведомление об экспорте — не влияет на раскладку
+    Label {
+        id: exportNotice
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: toolStrip.top
+            bottomMargin: Theme.paddingLarge
+        }
+        font.pixelSize: Theme.fontSizeSmall
+        color: Theme.highlightColor
+        opacity: 0
 
-            function show(msg) {
-                text = msg
-                opacity = 1
-                exportNoticeTimer.restart()
-            }
-            Behavior on opacity { FadeAnimation {} }
-            Timer {
-                id: exportNoticeTimer
-                interval: 2500
-                onTriggered: exportNotice.opacity = 0
-            }
+        function show(msg) {
+            text = msg
+            opacity = 1
+            exportNoticeTimer.restart()
+        }
+        Behavior on opacity { FadeAnimation {} }
+        Timer {
+            id: exportNoticeTimer
+            interval: 2500
+            onTriggered: exportNotice.opacity = 0
         }
     }
 
